@@ -12,7 +12,7 @@ x-app-env: &app-env
   LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
   # Code paths: api and worker mount the same volume at /app/data (galaxy file, models, RAPTOR trees, JSON ingest).
   FOLIO_INGEST_DIR: ${FOLIO_INGEST_DIR:-/app/data/ingest}
-  FOLIO_MODEL_CACHE: ${FOLIO_MODEL_CACHE:-/app/data/models}
+  FOLIO_MODEL_CACHE: ${FOLIO_MODEL_CACHE:-/app/data/models/fastembed}
   FOLIO_RERANK_DIR: ${FOLIO_RERANK_DIR:-/app/data/models}
   FOLIO_RERANK_MODEL: ${FOLIO_RERANK_MODEL:-minilm}
   FOLIO_RAPTOR_DIR: ${FOLIO_RAPTOR_DIR:-/app/data/raptor}

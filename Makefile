@@ -5,8 +5,8 @@ N ?= 500
 METHOD ?= two-stage
 DATASET ?= narrativeqa
 EVAL_ARGS ?=
-# models live in the worker data volume (fetch steps in docs/VM_RUNBOOK.md)
-EVAL_ENV ?= -e FOLIO_RERANK_DIR=data/models -e FOLIO_MODEL_CACHE=data/models/fastembed -e FOLIO_READER_MODEL=claude-haiku-5-5
+# extra `-e NAME=value` flags for `make eval`; model dirs and the reader model come from docker-compose.yml (x-app-env)
+EVAL_ENV ?=
 LB_ARGS ?=
 INGEST_ARGS ?=
 BUDGET ?= 4k
