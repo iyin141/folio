@@ -76,6 +76,6 @@ export interface LbRow {
 }
 export interface Leaderboard { budget: string; columns: string[]; rows: LbRow[] }
 
-// GET /galaxy (shape not yet fixed by B3b; this is the UI's proposal)
+// GET /galaxy: shape shared by folio/retrieval/galaxy_build.py and routers/galaxy.py (s = subject index, b = 0 plain / 1 NarrativeQA / 2 QuALITY)
 export interface GalaxyPoint { id: number; x: number; y: number; s: number; b: 0 | 1 | 2; t: string; a: string }
 export interface Galaxy { subjects: string[]; points: GalaxyPoint[] }

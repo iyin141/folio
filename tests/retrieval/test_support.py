@@ -53,20 +53,21 @@ def test_raptor_cost_estimate_and_cap(tmp_path):
 
 
 def test_galaxy_build_and_endpoint(client, tmp_path):
-    rows = build_galaxy(client, reducer="pca")
+    gal = build_galaxy(client, reducer="pca")
+    rows = gal["points"]
     assert [r["id"] for r in rows] == sorted(THEMES) and all(isinstance(r["x"], float) for r in rows)
-    assert {r["id"]: r["is_benchmark"] for r in rows} == {10: True, 20: False, 30: False, 40: False}
-    assert rows[0]["title"] == "The Captain's Voyage" and rows[0]["subject"] == "sea stories"
+    assert {r["id"]: r["b"] for r in rows} == {10: 1, 20: 0, 30: 0, 40: 0}
+    assert rows[0]["t"] == "The Captain's Voyage" and gal["subjects"][rows[0]["s"]] == "sea stories"
     assert len(project([[1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0], [1, 1, 1.0]], "pca")) == 4
     f = tmp_path / "galaxy.json"
     app = FastAPI()
     app.include_router(galaxy_router.router)
     app.dependency_overrides[galaxy_router.galaxy_path] = lambda: f
     c = TestClient(app)
-    assert c.get("/galaxy").json() == []
-    f.write_text(json.dumps(rows), encoding="utf-8")
+    assert c.get("/galaxy").json() == {"subjects": [], "points": []}
+    f.write_text(json.dumps(gal), encoding="utf-8")
     got = c.get("/galaxy").json()
-    assert len(got) == 4 and set(got[0]) == {"id", "title", "author", "subject", "x", "y", "is_benchmark"}
+    assert len(got["points"]) == 4 and set(got["points"][0]) == {"id", "x", "y", "s", "b", "t", "a"} and got["subjects"] == gal["subjects"]
 
 
 def test_factory_builds_lazily_and_caches(tmp_path):
