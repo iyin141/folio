@@ -218,3 +218,53 @@ def fetch_catalog(root: Path, dl: Downloader, url: str = CATALOG_URL) -> dict[in
     if not dest.exists() and not dl.fetch(url, dest):
         raise FileNotFoundError(url)
     return parse_catalog(dest.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------- download counts
+# pg_catalog.csv has no counts and gutenberg.org's own top lists are HTML pages (not crawled here). Gutendex is the
+# public JSON API over Project Gutenberg's metadata; its `download_count` is Gutenberg's last-30-days figure and the
+# default order is most-downloaded first. Community-run, not an official Gutenberg service: it only ranks books.
+GUTENDEX_URL = "https://gutendex.com/books/?languages=en"
+
+
+def fetch_downloads(n: int, client: httpx.Client | None = None, url: str = GUTENDEX_URL, min_interval: float = 1.0,
+                    retries: int = 5, sleep: Callable[[float], None] = time.sleep) -> dict[int, int]:
+    """Top-n English books as {id: download_count}, following Gutendex's `next` links (32 per page)."""
+    client, out = client or httpx.Client(timeout=60, headers={"User-Agent": UA}), {}
+    while url and len(out) < n:
+        for attempt in range(retries):
+            try:
+                r = client.get(url)
+                if r.status_code in (429, 500, 502, 503, 504):
+                    raise httpx.HTTPError(f"HTTP {r.status_code}")
+                r.raise_for_status()
+                break
+            except httpx.HTTPError:
+                if attempt == retries - 1:
+                    raise
+                sleep(2 ** attempt)
+        page = r.json()
+        for b in page["results"]:
+            out[int(b["id"])] = int(b.get("download_count") or 0)
+        url = page.get("next")
+        sleep(min_interval)
+    return dict(list(out.items())[:n])
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(prog="folio.ingest.gutenberg",
+                                 description="downloads: write an `id,downloads` file for ingest --downloads")
+    ap.add_argument("cmd", choices=["downloads"])
+    ap.add_argument("--n", type=int, default=6000)
+    ap.add_argument("--out", default="data/downloads.csv")
+    a = ap.parse_args(argv)
+    d = fetch_downloads(a.n)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text("".join(f"{i},{c}\n" for i, c in d.items()), encoding="utf-8")
+    print(f"wrote {len(d)} rows to {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

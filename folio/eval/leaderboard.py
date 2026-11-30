@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .registry import METHODS
 from .store import JsonFileStore, RunSummary, RunStore
+from .store_pg import default_store
 
 # (column title, dataset the number comes from, metric key, kind)
 COLUMNS = [
@@ -85,7 +86,7 @@ def main(argv: list[str] | None = None, store: RunStore | None = None) -> int:
     ap.add_argument("--md", help="write Markdown here (default: print)")
     ap.add_argument("--json", help="write JSON for the UI here")
     a = ap.parse_args(argv)
-    store = store or (JsonFileStore(a.results_dir) if a.results_dir else JsonFileStore())
+    store = store or (JsonFileStore(a.results_dir) if a.results_dir else default_store())
     lb = build_leaderboard(store.list_runs(), a.budget)
     md = render_markdown(lb)
     if a.md:

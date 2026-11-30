@@ -138,7 +138,7 @@ if __name__ == "__main__":
     import argparse
     from folio.ingest.embed import FastEmbedEmbedder
     from folio.ingest.index import make_client
-    from folio.ingest.repo import JsonRepo
+    from folio.ingest.deps import make_repo
     ap = argparse.ArgumentParser()
     ap.add_argument("ingest_dir")
     ap.add_argument("--synopses")
@@ -147,4 +147,4 @@ if __name__ == "__main__":
     a = ap.parse_args()
     ids = frozenset(int(x) for x in Path(a.benchmark_ids).read_text().split()) if a.benchmark_ids else frozenset()
     cl = make_client(url=a.qdrant_url, path=None if a.qdrant_url else f"{a.ingest_dir}/qdrant")
-    print(build_books_index(JsonRepo(a.ingest_dir), cl, FastEmbedEmbedder(), a.synopses, ids), "books indexed")
+    print(build_books_index(make_repo(a.ingest_dir), cl, FastEmbedEmbedder(), a.synopses, ids), "books indexed")

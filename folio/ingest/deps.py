@@ -12,9 +12,19 @@ from .repo import BookRepo, JsonRepo
 DATA_DIR = os.getenv("FOLIO_INGEST_DIR", "data/ingest")
 
 
+def make_repo(root: str = DATA_DIR) -> BookRepo:
+    """DATABASE_URL set -> Postgres (B0 schema, text in book_texts); otherwise JSON files under `root`."""
+    if os.getenv("DATABASE_URL"):
+        from folio.db.session import session_factory
+
+        from .repo_pg import PgBookRepo
+        return PgBookRepo(session_factory())
+    return JsonRepo(root)
+
+
 @lru_cache
 def get_repo() -> BookRepo:
-    return JsonRepo(DATA_DIR)
+    return make_repo()
 
 
 @lru_cache
