@@ -143,7 +143,7 @@ def build_tree(book_id: int, chunks: list[Chunk], emb, summarizer: Summarizer, c
         labels = cluster([m[4] for m in members], math.ceil(len(members) / cluster_size), seed)
         new: list[RaptorNode] = []
         for lab in sorted(set(labels)):
-            grp = sorted((m for m, l in zip(members, labels) if l == lab), key=lambda m: m[2])
+            grp = sorted((m for m, lb in zip(members, labels) if lb == lab), key=lambda m: m[2])
             new.append(RaptorNode(
                 level=level, idx=len(nodes) + len(new), text=summarizer.summarize([m[1] for m in grp]),
                 start_char=min(m[2] for m in grp), end_char=max(m[3] for m in grp),

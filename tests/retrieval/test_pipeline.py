@@ -9,9 +9,9 @@ from folio.reader.graph import build_evidence
 from folio.retrieval.pipeline import TwoStageRetriever, register_methods, trim_to_budget
 from folio.retrieval.raptor import FakeSummarizer, MemoryTreeStore, build_tree
 from folio.retrieval.rerank import FakeReranker
-from folio.retrieval.routing import BookRouter, index_books
+from folio.retrieval.routing import BookRouter
 
-from .conftest import THEMES, corpus, mk_chunks
+from .conftest import corpus, mk_chunks
 
 Q = "where did the captain hide the silver compass"
 
@@ -88,7 +88,9 @@ def test_equal_budget_trim_is_identical_across_methods(big_client):
 
 
 def test_trim_to_budget_rule():
-    mk = lambda i, n: Hit(chunk=mk_chunks(1, [" ".join(["w"] * n)])[0].model_copy(update={"chunk_idx": i}), score=1)
+    def mk(i, n):
+        return Hit(chunk=mk_chunks(1, [" ".join(["w"] * n)])[0].model_copy(update={"chunk_idx": i}), score=1)
+
     hits = [mk(0, 60), mk(1, 30), mk(2, 20), mk(3, 5)]
     assert [h.chunk.chunk_idx for h in trim_to_budget(hits, 100)] == [0, 1]    # stops at the first overflow
     assert [h.chunk.chunk_idx for h in trim_to_budget(hits, 10)] == [0]        # top hit always kept

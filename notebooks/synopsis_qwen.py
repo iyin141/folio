@@ -22,7 +22,7 @@ model = AutoModelForCausalLM.from_pretrained(MODEL, torch_dtype=torch.float16, d
 # %% inputs: INGEST/meta/<id>.json (BookRecord) and INGEST/text/<id>.txt from the ingest run
 INGEST = Path("/kaggle/input/folio-ingest")          # adjust
 OUT = Path("synopses.jsonl")
-done = {json.loads(l)["id"] for l in OUT.read_text().splitlines()} if OUT.exists() else set()
+done = {json.loads(ln)["id"] for ln in OUT.read_text().splitlines()} if OUT.exists() else set()
 HEAD_CHARS, TAIL_CHARS = 6000, 2000                  # opening + ending give the model plot-bearing text
 
 PROMPT = ("Write a synopsis of about 150 words (no more than 200 tokens) of the book below, for a search index: "

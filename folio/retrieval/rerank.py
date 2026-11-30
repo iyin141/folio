@@ -88,22 +88,26 @@ def fetch_reranker(name: str, models_dir) -> Path:
     return dest
 
 
-def bench(models_dir, names: list[str], n: int = 50, words: int = 300, runs: int = 3) -> dict[str, dict]:
-    """Rerank n synthetic passages of ~400 tokens (300 words) with each model; seconds per query."""
+def bench(models_dir, names: list[str], n: int = 50, tokens: int = 400, runs: int = 3) -> dict[str, dict]:
+    """Rerank n synthetic passages of `tokens` single-token words with each model; seconds per query, CPU."""
     import random
-    rnd = random.Random(0)
-    vocab = [f"w{i}" for i in range(2000)]
-    passages = [" ".join(rnd.choices(vocab, k=words)) for _ in range(n)]
+
+    from tokenizers import Tokenizer
     res = {}
     for name in names:
         r = resolve_reranker(name, models_dir)
+        tok = Tokenizer.from_file(str(r.dir / "tokenizer.json"))
+        vocab = sorted(w for w in tok.get_vocab() if w.isalpha() and w.islower() and len(w) > 2)
+        rnd = random.Random(0)
+        passages = [" ".join(rnd.choices(vocab, k=tokens - 12)) for _ in range(n)]     # ~tokens after specials + query
+        q = "who finds the hidden letter in the old house"
         t = time.perf_counter()
-        r.score("who finds the hidden letter in the old house", passages[:2])          # load + warm-up
+        r.score(q, passages[:2])                                                       # load + warm-up
         load = time.perf_counter() - t
         times = []
         for _ in range(runs):
             t = time.perf_counter()
-            r.score("who finds the hidden letter in the old house", passages)
+            r.score(q, passages)
             times.append(time.perf_counter() - t)
         res[name] = {"load_s": round(load, 2), "rerank_s_per_query": [round(x, 2) for x in times],
                      "median_s": round(sorted(times)[len(times) // 2], 2)}
