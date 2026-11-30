@@ -1,5 +1,5 @@
 # Folio stack. `cp .env.example .env`, then `docker compose up -d --build`.
-# Profiles: local-llm (ollama), web (UI placeholder, U1 fills it), restore (qdrant snapshot upload).
+# Profiles: local-llm (ollama), restore (qdrant snapshot upload).
 name: ${COMPOSE_PROJECT_NAME:-folio}
 
 x-app-env: &app-env
@@ -182,23 +182,25 @@ services:
       retries: 5
     restart: unless-stopped
 
-  # Placeholder; U1 replaces it with the Next.js UI (same service name, listens on 80).
+  # Next.js UI (web/Dockerfile, standalone, listens on 80). nginx serves / -> web and /api/ -> api.
   web:
-    image: nginx:1.27-alpine
-    profiles: ["web"]
-    volumes:
-      - ./docker/web/index.html:/usr/share/nginx/html/index.html:ro
+    build:
+      context: ./web
+      args: { NEXT_PUBLIC_API_URL: /api, NEXT_PUBLIC_MOCK: "0" }
+    image: folio-web:local
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/about"]
       interval: 15s
       timeout: 3s
       retries: 5
+      start_period: 15s
     restart: unless-stopped
 
   nginx:
     image: nginx:1.27-alpine
     depends_on:
       api: { condition: service_healthy }
+      web: { condition: service_healthy }
     volumes:
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
