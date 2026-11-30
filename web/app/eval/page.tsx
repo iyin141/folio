@@ -30,7 +30,7 @@ function Leaderboard() {
       ...cols.map((c) => h.accessor((r) => r.cells[c]?.mean ?? null, { id: c, header: c, cell: (i) => fmt(c, i.row.original.cells[c]), sortUndefined: "last" })),
     ];
   }, [cols]);
-  const table = useReactTable({ data: rows, columns, state: { sorting }, onSortingChange: setSorting, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel() });
+  const table = useReactTable({ data: rows, columns, state: { sorting }, sortDescFirst: false, onSortingChange: setSorting, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel() });
 
   const f1 = (r: LbRow) => r.cells["NarrativeQA F1"]?.mean ?? 0;
   const best = rows.filter((r) => r.method !== "oracle-book").sort((a, b) => f1(b) - f1(a))[0];
@@ -39,15 +39,15 @@ function Leaderboard() {
   const recall = useCallback((c: { palette: string[]; ink: string; muted: string; line: string }) => {
     const ks = Object.keys(rows[0]?.recall_curve ?? {});
     return {
-      color: c.palette, tooltip: { trigger: "axis" }, legend: { bottom: 0, textStyle: { color: c.ink } }, grid: { left: 48, right: 16, top: 16, bottom: 56 },
-      xAxis: { type: "category", data: ks, name: "k", nameLocation: "middle", nameGap: 28, axisLine: { lineStyle: { color: c.muted } } },
+      color: c.palette, tooltip: { trigger: "axis" }, legend: { bottom: 0, textStyle: { color: c.ink } }, grid: { left: 48, right: 16, top: 24, bottom: 84 },
+      xAxis: { type: "category", data: ks, name: "k", nameLocation: "middle", nameGap: 26, axisLine: { lineStyle: { color: c.muted } } },
       yAxis: { type: "value", min: 0, max: 1, name: "recall proxy", splitLine: { lineStyle: { color: c.line } } },
       series: rows.map((r) => ({ name: r.method, type: "line", symbolSize: 6, data: ks.map((k) => r.recall_curve?.[k] ?? null), lineStyle: { width: r.method === "oracle-book" ? 1.5 : 2.5, type: r.method === "oracle-book" ? "dashed" : "solid" } })),
     };
   }, [rows]);
 
   const scatter = useCallback((c: { palette: string[]; ink: string; muted: string; line: string }) => ({
-    color: c.palette, tooltip: { formatter: (p: { data: [number, number, string] }) => `${p.data[2]}<br/>$${p.data[0].toFixed(2)} per 1k, F1 ${p.data[1].toFixed(3)}` }, grid: { left: 52, right: 24, top: 16, bottom: 44 },
+    color: c.palette, tooltip: { formatter: (p: { data: [number, number, string] }) => `${p.data[2]}<br/>$${p.data[0].toFixed(2)} per 1k, F1 ${p.data[1].toFixed(3)}` }, grid: { left: 52, right: 90, top: 16, bottom: 44 },
     xAxis: { type: "value", name: "$ per 1k questions (equivalent)", nameLocation: "middle", nameGap: 28, scale: true, splitLine: { lineStyle: { color: c.line } } },
     yAxis: { type: "value", name: "NarrativeQA F1", scale: true, splitLine: { lineStyle: { color: c.line } } },
     series: rows.map((r, i) => ({ type: "scatter", symbolSize: 14, itemStyle: { color: c.palette[i % c.palette.length] }, label: { show: true, formatter: r.method, position: "right", color: c.ink, fontSize: 11 },
@@ -112,7 +112,7 @@ function Leaderboard() {
         </table>
       </div>
 
-      <div className="grid cols4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", marginTop: 32 }}>
+      <div className="grid cols4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", marginTop: 32 }}>
         <section className="card"><h2>Recall proxy at k</h2><EChart build={recall} label="Line chart: recall proxy at k for each method" /></section>
         <section className="card"><h2>Cost against quality</h2><EChart build={scatter} label="Scatter: dollars per 1k questions against NarrativeQA F1 for each method" /></section>
         <section className="card">

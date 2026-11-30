@@ -102,11 +102,12 @@ export function bookDetail(id: number): BookDetail {
 }
 
 // ---- /ask ----
+const ALIAS: Record<number, string> = { 1342: "elizabeth bennet darcy proposal", 2701: "whale ahab ishmael", 345: "vampire count", 84: "monster creature victor" };
 const STOP = new Set("the a an of to and in is why what who how does did do for with on at by from his her their it as was were be".split(" "));
 export function routeBooks(q: string, only?: number | null): { books: BookHit[]; chosen: number[] } {
   const words = q.toLowerCase().match(/[a-z']+/g)?.filter((w) => !STOP.has(w)) ?? [];
   const scored = REAL_BOOKS.map((b) => {
-    const hay = `${b.title} ${b.author}`.toLowerCase();
+    const hay = `${b.title} ${b.author} ${ALIAS[b.id] ?? ""}`.toLowerCase();
     const lex = words.reduce((s, w) => s + (hay.includes(w) ? 1 : 0), 0);
     const jitter = rng(b.id + q.length * 13)() * 0.35;
     return { book: b, score: +Math.min(0.99, 0.15 + lex * 0.28 + jitter).toFixed(3) };
@@ -118,7 +119,8 @@ export function routeBooks(q: string, only?: number | null): { books: BookHit[];
 function chunkAt(bookId: number, k: number): Chunk {
   const { text, chapters } = bookText(bookId);
   const r = rng(bookId * 101 + k * 977);
-  const start = Math.floor(r() * (text.length - 900));
+  let start = Math.floor(r() * (text.length - 900));
+  const dot = text.indexOf(". ", start); if (dot > 0 && dot - start < 200) start = dot + 2;   // begin at a sentence
   const end = start + 520 + Math.floor(r() * 300);
   const ch = chapters.find((c) => start >= c.start_char && start < c.end_char) ?? chapters[0];
   return { book_id: bookId, chapter_idx: ch.idx, chunk_idx: Math.floor(start / 800), start_char: start, end_char: end, text: text.slice(start, end) };

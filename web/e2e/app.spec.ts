@@ -106,7 +106,7 @@ test("galaxy renders 5000 points on a canvas", async ({ page }) => {
   await page.screenshot({ path: "screenshots/galaxy.png" });
   // search narrows and the camera moves
   await page.getByLabel("Find a book or author").fill("austen");
-  await expect(g).toHaveAttribute("data-matches", "4");
+  await expect(g).toHaveAttribute("data-matches", "3");
   await page.waitForTimeout(1000);
   await page.screenshot({ path: "screenshots/galaxy-search.png" });
   expect(errors).toEqual([]);

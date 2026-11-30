@@ -102,3 +102,6 @@ table.t { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .prose { max-width: 68ch; font-family: var(--serif); font-size: 1.08rem; line-height: 1.7; }
 .err { border: 1px solid var(--bad); color: var(--bad); padding: 10px 14px; border-radius: 4px; background: var(--paper); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+.grid > *, .cmp > * { min-width: 0; }
+.chart { overflow: hidden; max-width: 100%; } .card { min-width: 0; }
+.scroll { position: relative; }
