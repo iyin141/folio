@@ -28,13 +28,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--offline", action="store_true", help="local_files_only for models")
     ap.add_argument("--fake-embedder", action="store_true", help="hashing embedder, no model download (testing only)")
     ap.add_argument("--min-interval", type=float, default=1.0, help="seconds between mirror requests")
+    ap.add_argument("--no-catalog", action="store_true", help="skip pg_catalog.csv (15 MB): only --required-ids, titles from headers")
     ap.add_argument("--smoke", action="store_true", help=f"<= {SMOKE_N} small books (<= {SMOKE_MAX_BYTES} bytes)")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     root = Path(a.root)
     dl = g.Downloader(min_interval=a.min_interval)
-    catalog = g.fetch_catalog(root, dl)
+    catalog = {} if a.no_catalog else g.fetch_catalog(root, dl)
     required = g.read_id_file(a.required_ids) if a.required_ids else []
     if a.eval_cache:
         required += g.required_ids_from_eval_cache(a.eval_cache)

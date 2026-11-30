@@ -65,3 +65,9 @@ def test_chunk_overlap_and_size():
     assert shared == [m.group() for m in TOKEN_RE.finditer(b.text)][:OVERLAP_TOKENS]
     assert count_tokens(cs[-1].text) > OVERLAP_TOKENS                             # no tiny tail chunk
     assert cs[-1].end_char == text.rstrip().__len__()
+
+
+def test_header_meta(fx):
+    from folio.ingest.text import header_meta
+    assert header_meta(fx("modern")) == {"title": "Test Whales", "author": "A. Writer"}
+    assert header_meta(fx("plain")) == {}

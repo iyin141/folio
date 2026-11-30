@@ -17,8 +17,8 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel, Field
 
-CATALOG_URL = "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv"
-MIRROR = "https://aleph.gutenberg.org"
+CATALOG_URL = "https://gutenberg.pglaf.org/cache/epub/feeds/pg_catalog.csv"   # www.gutenberg.org answers 503 to scripted clients here
+MIRROR = "https://gutenberg.pglaf.org"      # official mirror, valid TLS (aleph.gutenberg.org serves a mismatched cert)
 CHUNK_BYTES = 256 * 1024          # small ranged chunks: this network corrupts long transfers
 UA = "folio-ingest/0.1 (research; ranged downloads, 1 req/s)"
 

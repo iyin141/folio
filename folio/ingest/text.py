@@ -39,6 +39,12 @@ def clean_gutenberg(raw: str) -> tuple[str, dict]:
     return t[body_start:body_end].strip("\n") + "\n", {"has_start": bool(s), "has_end": bool(e)}
 
 
+def header_meta(raw: str) -> dict[str, str]:
+    """Title / Author from the Gutenberg header block (used when the catalog entry is a stub)."""
+    head = raw[:6000]
+    return {k.lower(): " ".join(v.split()) for k, v in re.findall(r"^(Title|Author):[ 	]*(.+)$", head, re.M)}
+
+
 # ---------------------------------------------------------------- chapters
 _ROMAN = r"[IVXLCDM]+"
 _HEAD = re.compile(

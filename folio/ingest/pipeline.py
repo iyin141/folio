@@ -10,7 +10,7 @@ from . import index
 from .embed import Embedder
 from .gutenberg import MIRROR, CatalogEntry, Downloader, Registry, fetch_book
 from .repo import BookRecord, BookRepo
-from .text import clean_gutenberg, prepare
+from .text import clean_gutenberg, header_meta, prepare
 
 log = logging.getLogger("folio.ingest")
 
@@ -25,7 +25,9 @@ def ingest_book(entry: CatalogEntry, raw: str, sha256: str, repo: BookRepo, clie
     index.ensure_collection(client, emb.dim)
     index.delete_book(client, entry.id)                 # a changed text replaces the old points, never duplicates
     index.index_chunks(client, emb, p.chunks)
-    book = Book(id=entry.id, gutenberg_id=entry.id, title=entry.title, author=entry.author, subjects=entry.subjects,
+    meta = header_meta(raw) if entry.title.startswith("Gutenberg #") else {}      # stub entry: read the header
+    book = Book(id=entry.id, gutenberg_id=entry.id, title=meta.get("title", entry.title),
+                author=entry.author or meta.get("author"), subjects=entry.subjects,
                 n_tokens=p.n_tokens, n_chunks=len(p.chunks))
     repo.save(BookRecord(book=book, sha256=sha256, status="indexed", chapters=p.chapters, info=info), p.text)
     return "indexed"
