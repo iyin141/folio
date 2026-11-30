@@ -105,3 +105,6 @@ table.t { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .grid > *, .cmp > * { min-width: 0; }
 .chart { overflow: hidden; max-width: 100%; } .card { min-width: 0; }
 .scroll { position: relative; }
+/* leaderboard: first column stays visible while the wide table scrolls sideways */
+.scroll { max-width: 100%; }
+.t th:first-child, .t td:first-child { position: sticky; left: 0; background: var(--paper); z-index: 1; box-shadow: 1px 0 0 var(--line); }

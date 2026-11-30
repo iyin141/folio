@@ -26,7 +26,7 @@ def project(vectors, reducer: str = "umap", seed: int = 0) -> list[list[float]]:
     return (x @ np.linalg.svd(x, full_matrices=False)[2][:2].T).tolist()
 
 
-def build_galaxy(client, reducer: str = "umap", name: str = BOOKS) -> list[dict]:
+def build_galaxy(client, reducer: str = "umap", name: str = BOOKS) -> dict:
     rows, off = [], None
     while True:
         pts, off = client.scroll(name, limit=256, offset=off, with_payload=True, with_vectors=[DENSE])
@@ -35,10 +35,17 @@ def build_galaxy(client, reducer: str = "umap", name: str = BOOKS) -> list[dict]
             break
     rows.sort(key=lambda p: p.id)
     xy = project([p.vector[DENSE] for p in rows], reducer) if rows else []
-    return [{"id": p.id, "title": p.payload.get("title"), "author": p.payload.get("author"),
-             "subject": (p.payload.get("subjects") or [None])[0], "x": round(c[0], 5), "y": round(c[1], 5),
-             "is_benchmark": bool(p.payload.get("is_benchmark"))} for p, c in zip(rows, xy)]
-
+    subjects: list[str] = []
+    points = []
+    for p, c in zip(rows, xy):
+        subj = (p.payload.get("subjects") or ["Other"])[0]
+        if subj not in subjects:
+            subjects.append(subj)
+        # b: 0 plain, 1 benchmark book (the payload does not say which benchmark; the UI's NarrativeQA toggle shows b=1)
+        points.append({"id": p.id, "x": round(c[0], 5), "y": round(c[1], 5), "s": subjects.index(subj),
+                       "b": 1 if p.payload.get("is_benchmark") else 0,
+                       "t": p.payload.get("title") or "", "a": p.payload.get("author") or ""})
+    return {"subjects": subjects, "points": points}
 
 if __name__ == "__main__":
     import argparse
@@ -54,4 +61,4 @@ if __name__ == "__main__":
     data = build_galaxy(cl, a.reducer)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(data), encoding="utf-8")
-    print(len(data), "books ->", a.out)
+    print(len(data["points"]), "books ->", a.out)

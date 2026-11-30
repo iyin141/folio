@@ -1,0 +1,590 @@
+event: routing
+data: {"event":"routing","books":[{"book":{"id":11,"gutenberg_id":11,"title":"Alice's Adventures in Wonderland","author":"Carroll, Lewis","year":1865,"subjects":["Children"],"n_tokens":144000,"n_chunks":90},"score":0.494},{"book":{"id":120,"gutenberg_id":120,"title":"Treasure Island","author":"Stevenson, Robert Louis","year":1883,"subjects":["Adventure"],"n_tokens":81000,"n_chunks":400},"score":0.487},{"book":{"id":1112,"gutenberg_id":1112,"title":"Romeo and Juliet","author":"Shakespeare, William","year":1597,"subjects":["Poetry and drama"],"n_tokens":186000,"n_chunks":121},"score":0.463},{"book":{"id":174,"gutenberg_id":174,"title":"The Picture of Dorian Gray","author":"Wilde, Oscar","year":1890,"subjects":["Gothic"],"n_tokens":186000,"n_chunks":369},"score":0.459},{"book":{"id":161,"gutenberg_id":161,"title":"Sense and Sensibility","author":"Austen, Jane","year":1811,"subjects":["Romance"],"n_tokens":60000,"n_chunks":307},"score":0.458},{"book":{"id":84,"gutenberg_id":84,"title":"Frankenstein","author":"Shelley, Mary","year":1818,"subjects":["Gothic"],"n_tokens":60000,"n_chunks":307},"score":0.439}],"chosen":[11,120,1112]}
+
+event: retrieval
+data: {"event":"retrieval","hits":[{"chunk":{"book_id":11,"chapter_idx":4,"chunk_idx":22,"start_char":18071,"end_char":18870,"text":"She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. I confess that I did not at first understand his meaning, and I was ashamed to ask him to repeat it. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass.\n\nThe morning came grey and slow over the water, and nobody in the house spoke of what had been said the night before. He had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered. He walked the length of the garden twice before he allowed himself to read the letter a second time. There is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it.\n\nThe road ran on between low hedge"},"score":0.02760085399036832,"bm25":16.98,"dense":0.822,"fused":0.0276,"rerank":null},{"chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":37,"start_char":30121,"end_char":30797,"text":"Nothing was decided that night, though a great deal was said, and most of it regretted by morning.\n\nThere is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it. She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. Pride, in such a case, is a poor counsellor, and prejudice a worse one, for it hides the very thing it fears. The road ran on between low hedges, and the carriage rocked so that conversation was out of the question. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass.\n\nIt was a truth, though an unw"},"score":0.024789954166138366,"bm25":7.22,"dense":0.537,"fused":0.0248,"rerank":null},{"chunk":{"book_id":11,"chapter_idx":4,"chunk_idx":23,"start_char":18617,"end_char":19231,"text":"He walked the length of the garden twice before he allowed himself to read the letter a second time. There is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it.\n\nThe road ran on between low hedges, and the carriage rocked so that conversation was out of the question. It was a truth, though an unwelcome one, that the whole matter turned upon a single misunderstanding. The road ran on between low hedges, and the carriage rocked so that conversation was out of the question.\n\nThe library smelled of dust and lamp oil, and every book in it seemed to have b"},"score":0.023762212157138245,"bm25":8.39,"dense":0.592,"fused":0.0238,"rerank":null},{"chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":35,"start_char":28275,"end_char":28956,"text":"The morning came grey and slow over the water, and nobody in the house spoke of what had been said the night before. He had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered.\n\nThey sat a long while without speaking, each waiting for the other to name the thing that lay between them. I confess that I did not at first understand his meaning, and I was ashamed to ask him to repeat it. The road ran on between low hedges, and the carriage rocked so that conversation was out of the question. She was not in the habit of confessing a fault, but on this occasion she felt it would be dishonest to refuse.\n\nI confess that I did "},"score":0.02346128365441934,"bm25":18.6,"dense":0.572,"fused":0.0235,"rerank":null},{"chunk":{"book_id":120,"chapter_idx":0,"chunk_idx":1,"start_char":1232,"end_char":1782,"text":"They sat a long while without speaking, each waiting for the other to name the thing that lay between them. The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. The old servant carried the lamp ahead of them down the passage, and the shadows swung like pendulums on the walls.\n\nThe old servant carried the lamp ahead of them down the passage, and the shadows swung like pendulums on the walls. He walked the length of the garden twice before he allowed himself to read the letter a se"},"score":0.02337491708408509,"bm25":19.59,"dense":0.636,"fused":0.0234,"rerank":null},{"chunk":{"book_id":120,"chapter_idx":2,"chunk_idx":11,"start_char":9580,"end_char":10171,"text":"The road ran on between low hedges, and the carriage rocked so that conversation was out of the question. Nothing was decided that night, though a great deal was said, and most of it regretted by morning. It was a truth, though an unwelcome one, that the whole matter turned upon a single misunderstanding.\n\nI confess that I did not at first understand his meaning, and I was ashamed to ask him to repeat it. She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. There is a particular silence that settles on a town when the news is bad a"},"score":0.021333843360965447,"bm25":17.82,"dense":0.536,"fused":0.0213,"rerank":null}]}
+
+event: token
+data: {"event":"token","text":"The "}
+
+event: token
+data: {"event":"token","text":"retrieved "}
+
+event: token
+data: {"event":"token","text":"passages "}
+
+event: token
+data: {"event":"token","text":"point "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"same "}
+
+event: token
+data: {"event":"token","text":"turn "}
+
+event: token
+data: {"event":"token","text":"of "}
+
+event: token
+data: {"event":"token","text":"events: "}
+
+event: token
+data: {"event":"token","text":"she "}
+
+event: token
+data: {"event":"token","text":"had "}
+
+event: token
+data: {"event":"token","text":"resolved "}
+
+event: token
+data: {"event":"token","text":"never "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"speak "}
+
+event: token
+data: {"event":"token","text":"of "}
+
+event: token
+data: {"event":"token","text":"it "}
+
+event: token
+data: {"event":"token","text":"again, "}
+
+event: token
+data: {"event":"token","text":"yet "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"thought "}
+
+event: token
+data: {"event":"token","text":"returned "}
+
+event: token
+data: {"event":"token","text":"each "}
+
+event: token
+data: {"event":"token","text":"time "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"clock "}
+
+event: token
+data: {"event":"token","text":"struck "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"hour "}
+
+event: token
+data: {"event":"token","text":"[E1]. "}
+
+event: token
+data: {"event":"token","text":"A "}
+
+event: token
+data: {"event":"token","text":"later "}
+
+event: token
+data: {"event":"token","text":"scene "}
+
+event: token
+data: {"event":"token","text":"returns "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"it, "}
+
+event: token
+data: {"event":"token","text":"where "}
+
+event: token
+data: {"event":"token","text":"nothing "}
+
+event: token
+data: {"event":"token","text":"was "}
+
+event: token
+data: {"event":"token","text":"decided "}
+
+event: token
+data: {"event":"token","text":"that "}
+
+event: token
+data: {"event":"token","text":"night, "}
+
+event: token
+data: {"event":"token","text":"though "}
+
+event: token
+data: {"event":"token","text":"a "}
+
+event: token
+data: {"event":"token","text":"great "}
+
+event: token
+data: {"event":"token","text":"deal "}
+
+event: token
+data: {"event":"token","text":"was "}
+
+event: token
+data: {"event":"token","text":"said, "}
+
+event: token
+data: {"event":"token","text":"and "}
+
+event: token
+data: {"event":"token","text":"most "}
+
+event: token
+data: {"event":"token","text":"of "}
+
+event: token
+data: {"event":"token","text":"it "}
+
+event: token
+data: {"event":"token","text":"regretted "}
+
+event: token
+data: {"event":"token","text":"by "}
+
+event: token
+data: {"event":"token","text":"morning "}
+
+event: token
+data: {"event":"token","text":"[E2]. "}
+
+event: token
+data: {"event":"token","text":"The "}
+
+event: token
+data: {"event":"token","text":"third "}
+
+event: token
+data: {"event":"token","text":"passage "}
+
+event: token
+data: {"event":"token","text":"adds "}
+
+event: token
+data: {"event":"token","text":"that "}
+
+event: token
+data: {"event":"token","text":"he "}
+
+event: token
+data: {"event":"token","text":"walked "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"length "}
+
+event: token
+data: {"event":"token","text":"of "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"garden "}
+
+event: token
+data: {"event":"token","text":"twice "}
+
+event: token
+data: {"event":"token","text":"before "}
+
+event: token
+data: {"event":"token","text":"he "}
+
+event: token
+data: {"event":"token","text":"allowed "}
+
+event: token
+data: {"event":"token","text":"himself "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"read "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"letter "}
+
+event: token
+data: {"event":"token","text":"a "}
+
+event: token
+data: {"event":"token","text":"second "}
+
+event: token
+data: {"event":"token","text":"time "}
+
+event: token
+data: {"event":"token","text":"[E3]. "}
+
+event: token
+data: {"event":"token","text":"(Mock "}
+
+event: token
+data: {"event":"token","text":"answer "}
+
+event: token
+data: {"event":"token","text":"built "}
+
+event: token
+data: {"event":"token","text":"from "}
+
+event: token
+data: {"event":"token","text":"synthetic "}
+
+event: token
+data: {"event":"token","text":"placeholder "}
+
+event: token
+data: {"event":"token","text":"text.)"}
+
+event: citations
+data: {"event":"citations","answer":{"answer":"The retrieved passages point to the same turn of events: she had resolved never to speak of it again, yet the thought returned each time the clock struck the hour [E1]. A later scene returns to it, where nothing was decided that night, though a great deal was said, and most of it regretted by morning [E2]. The third passage adds that he walked the length of the garden twice before he allowed himself to read the letter a second time [E3]. (Mock answer built from synthetic placeholder text.)","type":"answer","evidence_ids":["E1","E2","E3"],"confidence":0.82,"choice":null,"tokens_in":2840,"tokens_out":96,"cost_usd_equiv":0.0021},"evidence":[{"id":"E1","chunk":{"book_id":11,"chapter_idx":4,"chunk_idx":22,"start_char":18071,"end_char":18870,"text":"She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. I confess that I did not at first understand his meaning, and I was ashamed to ask him to repeat it. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass.\n\nThe morning came grey and slow over the water, and nobody in the house spoke of what had been said the night before. He had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered. He walked the length of the garden twice before he allowed himself to read the letter a second time. There is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it.\n\nThe road ran on between low hedge"}},{"id":"E2","chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":37,"start_char":30121,"end_char":30797,"text":"Nothing was decided that night, though a great deal was said, and most of it regretted by morning.\n\nThere is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it. She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. Pride, in such a case, is a poor counsellor, and prejudice a worse one, for it hides the very thing it fears. The road ran on between low hedges, and the carriage rocked so that conversation was out of the question. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass.\n\nIt was a truth, though an unw"}},{"id":"E3","chunk":{"book_id":11,"chapter_idx":4,"chunk_idx":23,"start_char":18617,"end_char":19231,"text":"He walked the length of the garden twice before he allowed himself to read the letter a second time. There is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it.\n\nThe road ran on between low hedges, and the carriage rocked so that conversation was out of the question. It was a truth, though an unwelcome one, that the whole matter turned upon a single misunderstanding. The road ran on between low hedges, and the carriage rocked so that conversation was out of the question.\n\nThe library smelled of dust and lamp oil, and every book in it seemed to have b"}}]}
+
+#--
+event: routing
+data: {"event":"routing","books":[{"book":{"id":11,"gutenberg_id":11,"title":"Alice's Adventures in Wonderland","author":"Carroll, Lewis","year":1865,"subjects":["Children"],"n_tokens":144000,"n_chunks":90},"score":0.494},{"book":{"id":120,"gutenberg_id":120,"title":"Treasure Island","author":"Stevenson, Robert Louis","year":1883,"subjects":["Adventure"],"n_tokens":81000,"n_chunks":400},"score":0.487},{"book":{"id":1112,"gutenberg_id":1112,"title":"Romeo and Juliet","author":"Shakespeare, William","year":1597,"subjects":["Poetry and drama"],"n_tokens":186000,"n_chunks":121},"score":0.463},{"book":{"id":174,"gutenberg_id":174,"title":"The Picture of Dorian Gray","author":"Wilde, Oscar","year":1890,"subjects":["Gothic"],"n_tokens":186000,"n_chunks":369},"score":0.459},{"book":{"id":161,"gutenberg_id":161,"title":"Sense and Sensibility","author":"Austen, Jane","year":1811,"subjects":["Romance"],"n_tokens":60000,"n_chunks":307},"score":0.458},{"book":{"id":84,"gutenberg_id":84,"title":"Frankenstein","author":"Shelley, Mary","year":1818,"subjects":["Gothic"],"n_tokens":60000,"n_chunks":307},"score":0.439}],"chosen":[11,120,1112]}
+
+event: retrieval
+data: {"event":"retrieval","hits":[{"chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":37,"start_char":29778,"end_char":30371,"text":"The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. The old servant carried the lamp ahead of them down the passage, and the shadows swung like pendulums on the walls. They sat a long while without speaking, each waiting for the other to name the thing that lay between them. Nothing was decided that night, though a great deal was said, and most of it regretted by morning.\n\nThere is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it. She had resolved never to speak "},"score":0.02865864255776008,"bm25":16.4,"dense":0.805,"fused":0.0287,"rerank":null},{"chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":36,"start_char":29036,"end_char":29645,"text":"The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. She was not in the habit of confessing a fault, but on this occasion she felt it would be dishonest to refuse. He walked the length of the garden twice before he allowed himself to read the letter a second time.\n\nShe had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. It was a truth, though an unwelcome one, that the whole matter turned upon a single misunderstanding. Nothing was decided that night, though a great deal was said, and mo"},"score":0.02819985731667469,"bm25":18.95,"dense":0.777,"fused":0.0282,"rerank":null},{"chunk":{"book_id":120,"chapter_idx":2,"chunk_idx":12,"start_char":9989,"end_char":10614,"text":"She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. There is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it.\n\nShe had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. He had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered.\n\nThey sat a long while without speaking, each waiting for "},"score":0.02457968911517467,"bm25":19.21,"dense":0.647,"fused":0.0246,"rerank":null},{"chunk":{"book_id":120,"chapter_idx":2,"chunk_idx":13,"start_char":11094,"end_char":11674,"text":"He walked the length of the garden twice before he allowed himself to read the letter a second time. He walked the length of the garden twice before he allowed himself to read the letter a second time. I confess that I did not at first understand his meaning, and I was ashamed to ask him to repeat it. He had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered.\n\nThe morning came grey and slow over the water, and nobody in the house spoke of what had been said the night before. The library smelled of dust and lamp oil, an"},"score":0.023319447008220272,"bm25":19.29,"dense":0.679,"fused":0.0233,"rerank":null},{"chunk":{"book_id":11,"chapter_idx":0,"chunk_idx":1,"start_char":919,"end_char":1591,"text":"Pride, in such a case, is a poor counsellor, and prejudice a worse one, for it hides the very thing it fears. It was a truth, though an unwelcome one, that the whole matter turned upon a single misunderstanding. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass.\n\nHe had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass. Nothing was decided that nigh"},"score":0.022768940848868286,"bm25":8.33,"dense":0.526,"fused":0.0228,"rerank":null},{"chunk":{"book_id":11,"chapter_idx":1,"chunk_idx":6,"start_char":5399,"end_char":5975,"text":"He walked the length of the garden twice before he allowed himself to read the letter a second time. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass. She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour.\n\nThe morning came grey and slow over the water, and nobody in the house spoke of what had been said the night before. The old servant carried the lamp ahead of them down the passage, and the shadows swung like pendulums on the walls. They sat a long while without"},"score":0.021746992249307887,"bm25":18.11,"dense":0.522,"fused":0.0217,"rerank":null}]}
+
+event: rerank
+data: {"event":"rerank","hits":[{"chunk":{"book_id":120,"chapter_idx":2,"chunk_idx":12,"start_char":9989,"end_char":10614,"text":"She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. There is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it.\n\nShe had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. He had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered.\n\nThey sat a long while without speaking, each waiting for "},"score":4.14,"bm25":19.21,"dense":0.647,"fused":0.0246,"rerank":4.14},{"chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":37,"start_char":29778,"end_char":30371,"text":"The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. The old servant carried the lamp ahead of them down the passage, and the shadows swung like pendulums on the walls. They sat a long while without speaking, each waiting for the other to name the thing that lay between them. Nothing was decided that night, though a great deal was said, and most of it regretted by morning.\n\nThere is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it. She had resolved never to speak "},"score":4,"bm25":16.4,"dense":0.805,"fused":0.0287,"rerank":4},{"chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":36,"start_char":29036,"end_char":29645,"text":"The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. She was not in the habit of confessing a fault, but on this occasion she felt it would be dishonest to refuse. He walked the length of the garden twice before he allowed himself to read the letter a second time.\n\nShe had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. It was a truth, though an unwelcome one, that the whole matter turned upon a single misunderstanding. Nothing was decided that night, though a great deal was said, and mo"},"score":2.96,"bm25":18.95,"dense":0.777,"fused":0.0282,"rerank":2.96},{"chunk":{"book_id":120,"chapter_idx":2,"chunk_idx":13,"start_char":11094,"end_char":11674,"text":"He walked the length of the garden twice before he allowed himself to read the letter a second time. He walked the length of the garden twice before he allowed himself to read the letter a second time. I confess that I did not at first understand his meaning, and I was ashamed to ask him to repeat it. He had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered.\n\nThe morning came grey and slow over the water, and nobody in the house spoke of what had been said the night before. The library smelled of dust and lamp oil, an"},"score":2.21,"bm25":19.29,"dense":0.679,"fused":0.0233,"rerank":2.21},{"chunk":{"book_id":11,"chapter_idx":1,"chunk_idx":6,"start_char":5399,"end_char":5975,"text":"He walked the length of the garden twice before he allowed himself to read the letter a second time. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass. She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour.\n\nThe morning came grey and slow over the water, and nobody in the house spoke of what had been said the night before. The old servant carried the lamp ahead of them down the passage, and the shadows swung like pendulums on the walls. They sat a long while without"},"score":0.62,"bm25":18.11,"dense":0.522,"fused":0.0217,"rerank":0.62},{"chunk":{"book_id":11,"chapter_idx":0,"chunk_idx":1,"start_char":919,"end_char":1591,"text":"Pride, in such a case, is a poor counsellor, and prejudice a worse one, for it hides the very thing it fears. It was a truth, though an unwelcome one, that the whole matter turned upon a single misunderstanding. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass.\n\nHe had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered. By evening the storm had passed, leaving the lane bright with puddles and the air smelling of cut grass. Nothing was decided that nigh"},"score":0.25,"bm25":8.33,"dense":0.526,"fused":0.0228,"rerank":0.25}]}
+
+event: token
+data: {"event":"token","text":"The "}
+
+event: token
+data: {"event":"token","text":"retrieved "}
+
+event: token
+data: {"event":"token","text":"passages "}
+
+event: token
+data: {"event":"token","text":"point "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"same "}
+
+event: token
+data: {"event":"token","text":"turn "}
+
+event: token
+data: {"event":"token","text":"of "}
+
+event: token
+data: {"event":"token","text":"events: "}
+
+event: token
+data: {"event":"token","text":"she "}
+
+event: token
+data: {"event":"token","text":"had "}
+
+event: token
+data: {"event":"token","text":"resolved "}
+
+event: token
+data: {"event":"token","text":"never "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"speak "}
+
+event: token
+data: {"event":"token","text":"of "}
+
+event: token
+data: {"event":"token","text":"it "}
+
+event: token
+data: {"event":"token","text":"again, "}
+
+event: token
+data: {"event":"token","text":"yet "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"thought "}
+
+event: token
+data: {"event":"token","text":"returned "}
+
+event: token
+data: {"event":"token","text":"each "}
+
+event: token
+data: {"event":"token","text":"time "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"clock "}
+
+event: token
+data: {"event":"token","text":"struck "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"hour "}
+
+event: token
+data: {"event":"token","text":"[E1]. "}
+
+event: token
+data: {"event":"token","text":"A "}
+
+event: token
+data: {"event":"token","text":"later "}
+
+event: token
+data: {"event":"token","text":"scene "}
+
+event: token
+data: {"event":"token","text":"returns "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"it, "}
+
+event: token
+data: {"event":"token","text":"where "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"library "}
+
+event: token
+data: {"event":"token","text":"smelled "}
+
+event: token
+data: {"event":"token","text":"of "}
+
+event: token
+data: {"event":"token","text":"dust "}
+
+event: token
+data: {"event":"token","text":"and "}
+
+event: token
+data: {"event":"token","text":"lamp "}
+
+event: token
+data: {"event":"token","text":"oil, "}
+
+event: token
+data: {"event":"token","text":"and "}
+
+event: token
+data: {"event":"token","text":"every "}
+
+event: token
+data: {"event":"token","text":"book "}
+
+event: token
+data: {"event":"token","text":"in "}
+
+event: token
+data: {"event":"token","text":"it "}
+
+event: token
+data: {"event":"token","text":"seemed "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"have "}
+
+event: token
+data: {"event":"token","text":"been "}
+
+event: token
+data: {"event":"token","text":"read "}
+
+event: token
+data: {"event":"token","text":"by "}
+
+event: token
+data: {"event":"token","text":"someone "}
+
+event: token
+data: {"event":"token","text":"who "}
+
+event: token
+data: {"event":"token","text":"had "}
+
+event: token
+data: {"event":"token","text":"since "}
+
+event: token
+data: {"event":"token","text":"died "}
+
+event: token
+data: {"event":"token","text":"[E2]. "}
+
+event: token
+data: {"event":"token","text":"The "}
+
+event: token
+data: {"event":"token","text":"third "}
+
+event: token
+data: {"event":"token","text":"passage "}
+
+event: token
+data: {"event":"token","text":"adds "}
+
+event: token
+data: {"event":"token","text":"that "}
+
+event: token
+data: {"event":"token","text":"the "}
+
+event: token
+data: {"event":"token","text":"library "}
+
+event: token
+data: {"event":"token","text":"smelled "}
+
+event: token
+data: {"event":"token","text":"of "}
+
+event: token
+data: {"event":"token","text":"dust "}
+
+event: token
+data: {"event":"token","text":"and "}
+
+event: token
+data: {"event":"token","text":"lamp "}
+
+event: token
+data: {"event":"token","text":"oil, "}
+
+event: token
+data: {"event":"token","text":"and "}
+
+event: token
+data: {"event":"token","text":"every "}
+
+event: token
+data: {"event":"token","text":"book "}
+
+event: token
+data: {"event":"token","text":"in "}
+
+event: token
+data: {"event":"token","text":"it "}
+
+event: token
+data: {"event":"token","text":"seemed "}
+
+event: token
+data: {"event":"token","text":"to "}
+
+event: token
+data: {"event":"token","text":"have "}
+
+event: token
+data: {"event":"token","text":"been "}
+
+event: token
+data: {"event":"token","text":"read "}
+
+event: token
+data: {"event":"token","text":"by "}
+
+event: token
+data: {"event":"token","text":"someone "}
+
+event: token
+data: {"event":"token","text":"who "}
+
+event: token
+data: {"event":"token","text":"had "}
+
+event: token
+data: {"event":"token","text":"since "}
+
+event: token
+data: {"event":"token","text":"died "}
+
+event: token
+data: {"event":"token","text":"[E3]. "}
+
+event: token
+data: {"event":"token","text":"(Mock "}
+
+event: token
+data: {"event":"token","text":"answer "}
+
+event: token
+data: {"event":"token","text":"built "}
+
+event: token
+data: {"event":"token","text":"from "}
+
+event: token
+data: {"event":"token","text":"synthetic "}
+
+event: token
+data: {"event":"token","text":"placeholder "}
+
+event: token
+data: {"event":"token","text":"text.)"}
+
+event: citations
+data: {"event":"citations","answer":{"answer":"The retrieved passages point to the same turn of events: she had resolved never to speak of it again, yet the thought returned each time the clock struck the hour [E1]. A later scene returns to it, where the library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died [E2]. The third passage adds that the library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died [E3]. (Mock answer built from synthetic placeholder text.)","type":"answer","evidence_ids":["E1","E2","E3"],"confidence":0.82,"choice":null,"tokens_in":2840,"tokens_out":96,"cost_usd_equiv":0.0021},"evidence":[{"id":"E1","chunk":{"book_id":120,"chapter_idx":2,"chunk_idx":12,"start_char":9989,"end_char":10614,"text":"She had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. There is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it.\n\nShe had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. He had expected anger, and was therefore quite unprepared for the quiet and reasonable tone in which she answered.\n\nThey sat a long while without speaking, each waiting for "}},{"id":"E2","chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":37,"start_char":29778,"end_char":30371,"text":"The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. The old servant carried the lamp ahead of them down the passage, and the shadows swung like pendulums on the walls. They sat a long while without speaking, each waiting for the other to name the thing that lay between them. Nothing was decided that night, though a great deal was said, and most of it regretted by morning.\n\nThere is a particular silence that settles on a town when the news is bad and no one wishes to be first to repeat it. She had resolved never to speak "}},{"id":"E3","chunk":{"book_id":1112,"chapter_idx":7,"chunk_idx":36,"start_char":29036,"end_char":29645,"text":"The library smelled of dust and lamp oil, and every book in it seemed to have been read by someone who had since died. She was not in the habit of confessing a fault, but on this occasion she felt it would be dishonest to refuse. He walked the length of the garden twice before he allowed himself to read the letter a second time.\n\nShe had resolved never to speak of it again, yet the thought returned each time the clock struck the hour. It was a truth, though an unwelcome one, that the whole matter turned upon a single misunderstanding. Nothing was decided that night, though a great deal was said, and mo"}}]}
+
+#--
