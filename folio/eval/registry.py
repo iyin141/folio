@@ -19,6 +19,10 @@ METHODS: dict[str, MethodConfig] = {m.name: m for m in [
     MethodConfig(name="raptor", rerank=True, two_stage=True, raptor=True),
     MethodConfig(name="oracle-book", rerank=True, oracle_book=True),
 ]}
+# Ablations: runnable by name, not part of `--method all` (they need an extra index, e.g. the no-LLM books collection).
+ABLATIONS: dict[str, MethodConfig] = {m.name: m for m in [
+    MethodConfig(name="two-stage-nollm", rerank=True, two_stage=True),   # routes on the `books_nollm` collection
+]}
 RETRIEVERS: dict[str, Callable[[list[Question]], Retriever]] = {
     "fake-oracle": FakeOracleRetriever, "fake-noise": FakeNoiseRetriever}
 READERS: dict[str, Callable[[], Reader]] = {"fake": FakeReader}
@@ -34,7 +38,7 @@ def register_reader(name: str, factory: Callable[[], Reader]) -> None:
 
 
 def get_method(name: str) -> MethodConfig:
-    return METHODS.get(name) or MethodConfig(name=name)
+    return METHODS.get(name) or ABLATIONS.get(name) or MethodConfig(name=name)
 
 
 def get_retriever(name: str, questions: list[Question]) -> Retriever:

@@ -8,7 +8,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .registry import METHODS
+from .registry import ABLATIONS, METHODS
 from .store import JsonFileStore, RunRecord, RunSummary, RunStore
 from .store_pg import default_store
 
@@ -85,7 +85,7 @@ def build_leaderboard(runs: list[RunSummary], budget: str = "4k", get_run=None) 
     `recall_curve` (k -> recall proxy) and, when `get_run(id) -> RunRecord` is given, `stages` (stage -> latency
     samples; the reader stage comes from the reader run). Optional parts are omitted when not recorded."""
     src = _sources(runs, budget)
-    order = {n: i for i, n in enumerate(METHODS)}
+    order = {n: i for i, n in enumerate([*METHODS, *ABLATIONS])}
     methods = sorted({m for m, _ in src}, key=lambda m: (order.get(m, len(order)), m))
     rows = []
     for m in methods:

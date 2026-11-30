@@ -145,3 +145,20 @@ def test_budget_key_outside_budget_tokens_means_no_trim(big_client):
     retr = TwoStageRetriever(cl, emb, FakeReranker())
     cfg = METHODS["hybrid-rerank"].model_copy(update={"budget": "recall", "top_k": 50})
     assert len(retr.retrieve("captain ship sea voyage", cfg).hits) == 50
+
+
+def test_nollm_ablation_routes_on_its_own_books_collection(retr, emb, client):
+    from folio.contracts import Book
+    from folio.eval.registry import ABLATIONS, get_method
+    from folio.retrieval.routing import BOOKS_NOLLM, fallback_synopsis, index_books
+    from tests.retrieval.conftest import THEMES
+    assert "two-stage-nollm" in ABLATIONS and "two-stage-nollm" not in METHODS      # not part of `--method all`
+    assert get_method("two-stage-nollm").two_stage
+    index_books(client, emb, [(Book(id=b, gutenberg_id=b, title=t[0], author=t[1], subjects=t[2]),
+                               fallback_synopsis(Book(id=b, title=t[0], author=t[1], subjects=t[2]), t[3]))
+                              for b, t in THEMES.items()], name=BOOKS_NOLLM)
+    register_methods(retr)
+    nollm = get_retriever("two-stage-nollm", [])
+    assert nollm is not retr and nollm.router.books == BOOKS_NOLLM and retr.router.books == "books"
+    r = nollm.retrieve(Q, get_method("two-stage-nollm"))
+    assert r.routed_books and r.routed_books[0].book.id == 10

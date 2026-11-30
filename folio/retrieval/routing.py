@@ -20,6 +20,7 @@ from folio.ingest.index import DENSE, SPARSE
 from folio.ingest.text import TOKEN_RE
 
 BOOKS = "books"
+BOOKS_NOLLM = "books_nollm"   # ablation index: books without LLM synopses
 RRF_K = 60
 OPENING_TOKENS = 200
 
