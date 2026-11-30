@@ -18,7 +18,7 @@ SKIP = (".md", ".gitattributes", ".png", ".jpg")
 
 
 def fetch_repo(cache_dir, repo: str, dl: Downloader | None = None, api: httpx.Client | None = None) -> Path:
-    dl = dl or Downloader(min_interval=0.2, chunk=4 * 1024 * 1024)
+    dl = dl or Downloader(min_interval=0.2, chunk=512 * 1024)
     info = (api or dl.client).get(f"{HF}/api/models/{repo}", follow_redirects=True).raise_for_status().json()
     rev = info["sha"]
     base = Path(cache_dir) / f"models--{repo.replace('/', '--')}"
