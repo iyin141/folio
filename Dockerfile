@@ -30,7 +30,7 @@ USER 1000:1000
 
 FROM runtime AS api
 EXPOSE 8000
-CMD ["uvicorn", "folio.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["uvicorn", "folio.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
 
 # The worker is the only container that calls Claude (headless `claude -p`).
 # Node is copied from the official image (apt-free); the CLI version is pinned (host CLI here: 2.1.305).

@@ -77,7 +77,7 @@ def run_eval(*, retriever: Retriever, reader: Reader | None, method: MethodConfi
         book_id = book_id_for(q.gold_gutenberg_id) if cfg.oracle_book and book_id_for and q.gold_gutenberg_id else None
         t0 = time.perf_counter()
         rr = retriever.retrieve(q.question, cfg, book_id)
-        ms = sum(rr.timings_ms.values()) if rr.timings_ms else (time.perf_counter() - t0) * 1000
+        ms = (rr.timings_ms.get("total") or sum(rr.timings_ms.values())) if rr.timings_ms else (time.perf_counter() - t0) * 1000  # a retriever's own "total" must not be added to its legs
         gids = [b.book.gutenberg_id for b in rr.routed_books]
         refs = references(q)
         res = QResult(
