@@ -4,8 +4,6 @@ Ordered steps, run top to bottom. Each ends with a **Pass:** line; do not contin
 Conventions: `dc` = `docker compose` (`alias dc='docker compose'`), run from the repo root. `make` targets are in the `Makefile`.
 Never paste `.env` values into chats or logs. No `ANTHROPIC_API_KEY` anywhere: the reader is `claude -p` on the logged-in subscription.
 
-Sections marked **PLACEHOLDER** are filled by the agent that owns that part (B1 ingest, B3b embedding, B2 eval).
-
 ---
 
 ## 0. Before you touch anything
@@ -58,7 +56,7 @@ make migrate              # = dc run --rm api alembic upgrade head
 dc exec postgres psql -U folio -d folio -c '\dt'
 ```
 
-Pass: `\dt` lists `books, chapters, eval_results, eval_runs, ingest_jobs, alembic_version`; and
+Pass: `\dt` lists `book_texts, books, chapters, eval_results, eval_runs, ingest_jobs, alembic_version`; and
 `dc exec postgres psql -U folio -l | grep -c langfuse` prints `1`.
 
 ## 5. Health
@@ -93,26 +91,141 @@ Pass: the Langfuse UI loads and `curl -s http://127.0.0.1:${LANGFUSE_PORT:-3100}
 
 ---
 
-## 8. Ingest: PLACEHOLDER (B1 fills)
+## 8. Data plumbing and ingest (fetch + CPU embed smoke of 500 books)
 
-Corpus download, `make ingest N=500`, then `make ingest N=5000`; exact commands and Pass lines go here.
-
-## 9. Embedding snapshot restore: PLACEHOLDER (B3b fills the producing side; restore mechanics below are ready)
-
-Embeddings are produced on a Kaggle/Colab GPU and exported as Qdrant snapshots named after their collection.
+Shorthand for this and the next sections (repo root, `.env` loaded by compose):
 
 ```bash
-mkdir -p snapshots && scp chunks.snapshot books.snapshot vm:~/folio/snapshots/
-make snapshot-restore     # = dc --profile restore run --rm qdrant-restore (uploads every ./snapshots/*.snapshot)
-curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections | head -c 300
+alias wk='docker compose run --rm worker'
+vcp() { docker run --rm -v ${COMPOSE_PROJECT_NAME:-folio}_worker_data:/d -v "$PWD":/in alpine sh -c "mkdir -p /d/$2 && cp -r /in/$1 /d/$2/"; }   # host path -> worker volume (/app/data/...)
+Q=http://qdrant:6333
 ```
 
-Pass: the restore prints `restored 2 collection(s)` and the collections `chunks` and `books` appear with non-zero `points_count`
-(collection names and counts to be fixed by B1/B3b).
+The worker image installs only the `pyproject.toml` dependencies. Until the Dockerfile installs the extras, put this in `.env` and rebuild
+(`dc up -d --build`): `EXTRA_PIP="qdrant-client==1.14.2 fastembed==0.6.1 datasets==3.2.0 langfuse==2.60.3 umap-learn==0.5.7"`.
+The `api` and `worker` services must mount one shared volume at `/app/data` (galaxy file, models, RAPTOR trees); see `docs/progress/B4-data.md`, Needs.
 
-## 10. Eval: PLACEHOLDER (B2 fills)
+```bash
+# 8.1 evaluation datasets (their gold Gutenberg ids decide which books are required)
+wk python -c "from folio.eval.datasets.narrativeqa import download_narrativeqa as d; d('data/eval')"
+wk python -c "from folio.eval.datasets.quality import download_quality as d; d('data/eval')"
+wk python -m folio.eval.cli --method hybrid --dataset narrativeqa,quality --dry-run
+# 8.2 popularity ranking: Gutendex JSON API (download_count), written as `id,downloads` lines. No gutenberg.org HTML is crawled.
+wk python -m folio.ingest.gutenberg downloads --n 6000 --out data/downloads.csv
+# 8.3 500-book run: required eval books first, then English top-N by downloads (resumable; 1 request/s to the mirror)
+make ingest N=500 INGEST_ARGS="--eval-cache data/eval --downloads data/downloads.csv --root data/ingest --qdrant-url $Q --model-cache data/models/fastembed"
+```
 
-`make eval METHOD=... BUDGET=4k`, `make leaderboard`; reader caps (200 NarrativeQA + 200 QuALITY, 4k, `claude-haiku-5-5`) and Pass lines go here.
+Pass: 8.1 dry run prints `questions=<number>` (not `?`) for both datasets; 8.2 prints `wrote 6000 rows` (a few fewer is fine);
+8.3 ends with a JSON line `{"indexed": N, ..., "failed": 0}` and exit 0, and
+
+```bash
+dc exec postgres psql -U folio -d folio -c "select count(*), sum(n_chunks) from books where ingest_status='ingested'"
+curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections/chunks | grep -o '"points_count":[0-9]*'
+```
+
+show the same chunk total. Re-running 8.3 reports `unchanged`, not `indexed`. With `DATABASE_URL` set (compose) books, chapters and the cleaned
+text go to Postgres (`books`, `chapters`, `book_texts`); without it they go to JSON files under `--root`.
+
+## 9. Full corpus: GPU embedding (Kaggle/Colab) and snapshot restore
+
+CPU embedding of about 1.4M chunks (5,000 books) is too slow; embed on a free GPU notebook and ship Qdrant snapshots back.
+Notebook (T4, internet on), cells in order:
+
+```bash
+pip install -q qdrant-client==1.14.2 fastembed-gpu==0.6.1
+git clone https://github.com/<owner>/folio.git && cd folio && git checkout <release-branch> && pip install -q -e .
+curl -sL https://github.com/qdrant/qdrant/releases/download/v1.13.6/qdrant-x86_64-unknown-linux-gnu.tar.gz | tar xz && (./qdrant > /tmp/qdrant.log 2>&1 &)
+# upload data/eval/*.jsonl, data/downloads.csv and data/benchmark_ids.txt (step 10.1) from the VM as a notebook dataset first
+unset DATABASE_URL        # the notebook writes JSON files, not Postgres
+python -m folio.ingest.cli --n 5000 --eval-cache data/eval --downloads data/downloads.csv --root /kaggle/working/ingest --qdrant-url http://localhost:6333
+python notebooks/synopsis_qwen.py      # Qwen2.5-3B-Instruct synopses -> synopses.jsonl (the file is `# %%` cells; paste them as notebook cells)
+python -m folio.retrieval.routing /kaggle/working/ingest --synopses synopses.jsonl --benchmark-ids benchmark_ids.txt --qdrant-url http://localhost:6333
+curl -s -X POST http://localhost:6333/collections/chunks/snapshots; curl -s -X POST http://localhost:6333/collections/books/snapshots
+# download each snapshot with GET /collections/<name>/snapshots/<file> as chunks.snapshot and books.snapshot,
+# plus /kaggle/working/ingest/{meta,text} and synopses.jsonl
+```
+
+`FastEmbedEmbedder` has no `providers=` argument yet, so the notebook embeds on CPU unless that one-line change is made (progress file, open questions).
+
+On the VM:
+
+```bash
+mkdir -p snapshots && cp chunks.snapshot books.snapshot snapshots/        # file name = collection name
+make snapshot-restore
+vcp ingest data                                                           # puts meta/ and text/ under data/ingest/
+wk python -m folio.ingest.repo_pg import-json data/ingest                 # JSON files -> Postgres books/chapters/book_texts
+```
+
+Pass: restore prints `restored 2 collection(s)`; `curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections/chunks | grep -o '"points_count":[0-9]*'` is
+non-zero (about 1.4M for 5,000 books) and `books` has one point per book; `import-json` prints `imported <N> books` (N = the notebook's book count);
+`curl -s "http://localhost:${NGINX_PORT:-80}/api/books?limit=1"` shows `"total"` equal to N.
+
+## 10. Books collection and synopses
+
+Synopses come from the notebook (Qwen2.5-3B, never Claude). Leave out `--synopses` for the no-LLM fallback (title, author, subjects, opening text).
+Step 9 already built `books` in the notebook; run this when you restored only `chunks`, changed synopses, or skipped the GPU path.
+
+```bash
+# 10.1 benchmark flag: Gutenberg ids of the books that eval questions point at
+wk python -c "from folio.ingest.gutenberg import required_ids_from_eval_cache as r; open('data/benchmark_ids.txt','w').write('\n'.join(map(str, r('data/eval'))))"
+vcp synopses.jsonl data                                                   # skip for the no-LLM fallback
+# 10.2 books collection (needs the chunks collection and the books table)
+wk python -m folio.retrieval.routing data/ingest --synopses data/synopses.jsonl --benchmark-ids data/benchmark_ids.txt --qdrant-url $Q
+```
+
+Pass: prints `<N> books indexed` (N = books in Postgres) and `curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections/books | grep -o '"points_count":[0-9]*'` equals N.
+The no-LLM ablation is not scripted: the routing CLI has no collection-name flag (open question).
+
+## 11. Galaxy
+
+```bash
+wk python -m folio.retrieval.galaxy_build --out data/galaxy.json --ingest-dir data/ingest --qdrant-url $Q    # --reducer pca without umap
+```
+
+Pass: it finishes without error and `curl -s http://localhost:${NGINX_PORT:-80}/api/galaxy | head -c 200` returns a non-empty JSON list
+(the API reads `FOLIO_GALAXY_FILE`, default `data/galaxy.json`, so it needs the same `/app/data` volume).
+
+## 12. Rerankers: fetch and benchmark
+
+```bash
+wk python -m folio.retrieval.rerank fetch minilm data/models && wk python -m folio.retrieval.rerank fetch bge-m3 data/models
+wk python -m folio.retrieval.rerank bench data/models minilm bge-m3
+```
+
+Pass: `bench` prints JSON with `median_s` for both models. This PC measured MiniLM at 2.9 s/query; bge-m3 is estimated at 80-100 s/query. Keep
+`FOLIO_RERANK_MODEL=minilm` unless the arm64 numbers say otherwise. `make eval` passes `FOLIO_RERANK_DIR=data/models` itself.
+
+## 13. Eval runs
+
+Reader: `claude -p`, `claude-haiku-5-5` (set by `make eval`), at most 200 questions per dataset per method, 4k budget only. Retrieval metrics
+(routing@k, recall proxy@k) run on whole sets at 2k/4k/8k with no LLM. The real retrievers load on the first non-dry run; `--method` and `--dataset`
+take a comma list or `all`.
+
+```bash
+make eval METHOD=all DATASET=all BUDGET=all EVAL_ARGS="--reader --reader-name claude --dry-run"
+# 13.1 retrieval only, full sets, cheap rows first
+make eval METHOD=bm25,dense,hybrid DATASET=all BUDGET=all
+# 13.2 rerank rows cost ~3 s/query: sample them (hours otherwise)
+make eval METHOD=hybrid-rerank,two-stage,two-stage-dos,raptor,oracle-book DATASET=all BUDGET=all EVAL_ARGS="--limit 1000"
+# 13.3 reader runs last (the leaderboard takes the newest run per method, dataset and budget): 8 methods x 2 datasets x 200 questions
+make eval METHOD=all DATASET=all BUDGET=4k EVAL_ARGS="--reader --reader-name claude --limit 200"
+```
+
+Pass: the dry run ends `expected reader calls: 3200`; each run prints `<run-id>: n=... reader_n=... route@1=... recall=...`, with `reader_n=200` in 13.3
+and `0` elsewhere, and no `Traceback`. Results are in Postgres:
+`curl -s http://localhost:${NGINX_PORT:-80}/api/eval/runs | python3 -c "import json,sys; print(len(json.load(sys.stdin)))"` prints the number of runs you made.
+13.3 is about 3,200 `claude -p` calls (roughly 5 hours). It stops when the subscription limit hits; rerun the missing (method, dataset) pairs later.
+
+## 14. Leaderboard
+
+```bash
+make leaderboard LB_ARGS="--budget 4k --md data/leaderboard.md --json data/leaderboard.json"
+dc run --rm worker cat data/leaderboard.md
+```
+
+Pass: the Markdown table has one row per method from step 13 with `mean (lo-hi)` cells, and no `n/a` in the routing, recall and F1 columns for
+methods that ran with a reader; `data/leaderboard.json` parses (`dc run --rm worker python -m json.tool data/leaderboard.json | head`).
 
 ---
 

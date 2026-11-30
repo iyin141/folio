@@ -80,3 +80,11 @@ class EvalResult(Base):
     tokens_out: Mapped[int] = mapped_column(Integer, default=0)
     failure_label: Mapped[str | None] = mapped_column(String(32))  # wrong_book|wrong_passage|reader_error
     __table_args__ = (Index("ix_eval_results_run_question", "run_id", "question_id"),)
+
+
+class BookText(Base):
+    """Cleaned book text (the text start_char/end_char index into). Added with migration 0002 for the Postgres BookRepo."""
+    __tablename__ = "book_texts"
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"), primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    info: Mapped[dict] = mapped_column(Json, default=dict)   # BookRecord.info (cleaning notes)

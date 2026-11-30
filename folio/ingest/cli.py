@@ -10,7 +10,7 @@ from . import gutenberg as g
 from .embed import FakeEmbedder, FastEmbedEmbedder
 from .index import make_client
 from .pipeline import ingest_many
-from .repo import JsonRepo
+from .deps import make_repo
 
 SMOKE_N, SMOKE_MAX_BYTES = 30, 600_000
 
@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"selected {len(entries)} books ({len(set(required))} required)")
     emb = FakeEmbedder() if a.fake_embedder else FastEmbedEmbedder(a.model_cache, a.offline)
     client = make_client(url=a.qdrant_url, path=None if a.qdrant_url else str(root / "qdrant"))
-    stats = ingest_many(entries, root, JsonRepo(root), client, emb, dl, a.mirror, SMOKE_MAX_BYTES if a.smoke else None)
+    stats = ingest_many(entries, root, make_repo(str(root)), client, emb, dl, a.mirror, SMOKE_MAX_BYTES if a.smoke else None)
     print(json.dumps(stats))
     return 1 if stats["failed"] else 0
 

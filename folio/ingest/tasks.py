@@ -11,12 +11,12 @@ def ingest_top(n: int, required: list[int] | None = None, root: str | None = Non
     from .embed import FastEmbedEmbedder
     from .index import make_client
     from .pipeline import ingest_many
-    from .repo import JsonRepo
+    from .deps import make_repo
     r = Path(root or os.getenv("FOLIO_INGEST_DIR", "data/ingest"))
     dl = g.Downloader()
     entries = g.select_books(g.fetch_catalog(r, dl), n, required or [])
     url = os.getenv("QDRANT_URL")
-    return ingest_many(entries, r, JsonRepo(r), make_client(url=url, path=None if url else str(r / "qdrant")),
+    return ingest_many(entries, r, make_repo(str(r)), make_client(url=url, path=None if url else str(r / "qdrant")),
                        FastEmbedEmbedder(os.getenv("FOLIO_MODEL_CACHE"), os.getenv("HF_HUB_OFFLINE") == "1"), dl, mirror)
 
 
