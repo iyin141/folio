@@ -1,7 +1,7 @@
 """FastAPI app factory. Routers are pre-wired; each agent fills only its own router module."""
 from fastapi import FastAPI
 
-from folio.api.routers import ask, books, eval, galaxy, health, search
+from folio.api.routers import ask, books, eval, galaxy, health, passages, search
 
 
 def create_app() -> FastAPI:
@@ -12,6 +12,7 @@ def create_app() -> FastAPI:
     app.include_router(ask.router)                     # B3a: /ask (SSE)
     app.include_router(eval.router, prefix="/eval")    # B2: /eval/runs
     app.include_router(galaxy.router)                  # B3b: /galaxy
+    app.include_router(passages.router)                # B5: /books/{id}/citations
     return app
 
 
