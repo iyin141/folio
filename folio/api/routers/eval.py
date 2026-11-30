@@ -3,6 +3,7 @@ import os
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from folio.eval.leaderboard import build_leaderboard
 from folio.eval.store import DEFAULT_DIR, JsonFileStore, RunRecord, RunStore, RunSummary
 
 router = APIRouter()
@@ -16,6 +17,11 @@ def get_store() -> RunStore:
 @router.get("/runs", response_model=list[RunSummary])
 def list_runs(store: RunStore = Depends(get_store)):
     return store.list_runs()
+
+
+@router.get("/leaderboard")
+def leaderboard(budget: str = Query("4k", pattern="^(2k|4k|8k)$"), store: RunStore = Depends(get_store)):
+    return build_leaderboard(store.list_runs(), budget, store.get_run)
 
 
 @router.get("/runs/{run_id}")

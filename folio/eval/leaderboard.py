@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from .registry import METHODS
-from .store import JsonFileStore, RunSummary, RunStore
+from .store import JsonFileStore, RunRecord, RunSummary, RunStore
 
 # (column title, dataset the number comes from, metric key, kind)
 COLUMNS = [
@@ -25,6 +25,30 @@ COLUMNS = [
 ]
 
 
+RECALL_KS = (1, 3, 5, 10, 20, 50)
+MAX_SAMPLES = 500
+# UI stage -> retriever timings_ms keys; any other key (embed_query, passages, raptor, trim, legs) counts as retrieval.
+STAGE_KEYS = {"routing": ("route",), "rerank": ("rerank",), "reader": ("reader",)}
+
+
+def stage_samples(run: RunRecord) -> dict[str, list[float]]:
+    """Per-question latency per stage from `QResult.timings_ms` (empty dict when the runner did not record it)."""
+    out: dict[str, list[float]] = {s: [] for s in ("routing", "retrieval", "rerank", "reader")}
+    for r in run.results:
+        t = getattr(r, "timings_ms", None)
+        if not t:
+            continue
+        got = dict.fromkeys(out, 0.0)
+        for k, v in t.items():
+            if k == "total":
+                continue
+            stage = next((s for s, keys in STAGE_KEYS.items() if k in keys), "retrieval")
+            got[stage] += float(v)
+        for s, v in got.items():
+            out[s].append(round(v, 1))
+    return {s: v[:MAX_SAMPLES] for s, v in out.items() if v}
+
+
 def _cell(run: RunSummary | None, metric: str, kind: str):
     if run is None:
         return None
@@ -37,8 +61,10 @@ def _cell(run: RunSummary | None, metric: str, kind: str):
     return None if v is None else {"mean": v}
 
 
-def build_leaderboard(runs: list[RunSummary], budget: str = "4k") -> dict:
-    """Newest run per (method, dataset) at `budget`. Latency / cost fall back to the QuALITY run."""
+def build_leaderboard(runs: list[RunSummary], budget: str = "4k", get_run=None) -> dict:
+    """Newest run per (method, dataset) at `budget`. Latency / cost fall back to the QuALITY run.
+    Each row also carries `recall_curve` (k -> recall proxy, from the stored `recall_proxy@k` metrics) and, when
+    `get_run(id) -> RunRecord` is given, `stages` (stage -> latency samples). Both are omitted when not recorded."""
     latest: dict[tuple[str, str], RunSummary] = {}
     for r in sorted(runs, key=lambda r: (r.created_at, r.id)):
         if r.budget == budget:
@@ -53,8 +79,18 @@ def build_leaderboard(runs: list[RunSummary], budget: str = "4k") -> dict:
             if cell is None and kind != "ci":
                 cell = _cell(latest.get((m, "quality")), key, kind)
             cells[title] = cell
-        rows.append({"method": m, "cells": cells,
-                     "runs": {ds: latest[(m, ds)].id for ds in ("narrativeqa", "quality") if (m, ds) in latest}})
+        row = {"method": m, "cells": cells,
+               "runs": {ds: latest[(m, ds)].id for ds in ("narrativeqa", "quality") if (m, ds) in latest}}
+        base = latest.get((m, "narrativeqa")) or latest.get((m, "quality"))
+        curve = {str(k): base.metrics[f"recall_proxy@{k}"]["mean"] for k in RECALL_KS
+                 if base and (base.metrics.get(f"recall_proxy@{k}") or {}).get("mean") is not None}
+        if curve:
+            row["recall_curve"] = curve
+        rec = get_run(base.id) if base and get_run else None
+        stages = stage_samples(rec) if rec else {}
+        if stages:
+            row["stages"] = stages
+        rows.append(row)
     return {"budget": budget, "columns": [c[0] for c in COLUMNS], "rows": rows}
 
 
