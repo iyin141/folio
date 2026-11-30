@@ -10,12 +10,23 @@ x-app-env: &app-env
   LANGFUSE_HOST: ${LANGFUSE_HOST:-}
   LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
   LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+  # Code paths: api and worker mount the same volume at /app/data (galaxy file, models, RAPTOR trees, JSON ingest).
+  FOLIO_INGEST_DIR: ${FOLIO_INGEST_DIR:-/app/data/ingest}
+  FOLIO_MODEL_CACHE: ${FOLIO_MODEL_CACHE:-/app/data/models/fastembed}
+  FOLIO_RERANK_DIR: ${FOLIO_RERANK_DIR:-/app/data/models}
+  FOLIO_RERANK_MODEL: ${FOLIO_RERANK_MODEL:-minilm}
+  FOLIO_RAPTOR_DIR: ${FOLIO_RAPTOR_DIR:-/app/data/raptor}
+  FOLIO_GALAXY_FILE: ${FOLIO_GALAXY_FILE:-/app/data/galaxy.json}
+  FOLIO_READER_MODEL: ${FOLIO_READER_MODEL:-claude-haiku-5-5}
+  HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
 
 services:
   api:
     build: { context: ., target: api, args: { EXTRA_PIP: "${EXTRA_PIP:-}" } }
     image: folio-api:local
     environment: *app-env
+    volumes:
+      - app_data:/app/data
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -38,7 +49,7 @@ services:
       # Host Claude CLI session (subscription login). Read-write: the CLI updates files under it.
       # Single-user deployment only; the mount gives the container the same credentials as the host user.
       - ${CLAUDE_HOST_DIR:-${HOME:-.}/.claude}:/home/folio/.claude
-      - worker_data:/app/data
+      - app_data:/app/data
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -218,4 +229,4 @@ volumes:
   pg_backups:
   redis_data:
   ollama_data:
-  worker_data:
+  app_data:

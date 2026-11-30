@@ -8,22 +8,24 @@ import argparse
 import json
 from pathlib import Path
 
-from .registry import METHODS
+from .registry import ABLATIONS, METHODS
 from .store import JsonFileStore, RunRecord, RunSummary, RunStore
 from .store_pg import default_store
 
-# (column title, dataset the number comes from, metric key, kind)
+# (column title, dataset the number comes from, metric key, kind, source) ; source: "retr" = the full-set retrieval
+# run, "reader" = the reader run (see build_leaderboard)
 COLUMNS = [
-    ("Book routing @1", "narrativeqa", "route@1", "ci"),
-    ("Book routing @5", "narrativeqa", "route@5", "ci"),
-    ("Passage recall proxy @10", "narrativeqa", "recall_proxy@10", "ci"),
-    ("NarrativeQA F1", "narrativeqa", "f1", "ci"),
-    ("NarrativeQA ROUGE-L", "narrativeqa", "rouge_l", "ci"),
-    ("NarrativeQA METEOR (exact)", "narrativeqa", "meteor", "ci"),
-    ("QuALITY acc.", "quality", "accuracy", "ci"),
-    ("p50 latency (ms)", "narrativeqa", "latency_ms", "p50"),
-    ("$ per 1k questions (equiv.)", "narrativeqa", "per_1k", "cost_usd_equiv"),
+    ("Book routing @1", "narrativeqa", "route@1", "ci", "retr"),
+    ("Book routing @5", "narrativeqa", "route@5", "ci", "retr"),
+    ("Passage recall proxy @10", "narrativeqa", "recall_proxy@10", "ci", "retr"),
+    ("NarrativeQA F1", "narrativeqa", "f1", "ci", "reader"),
+    ("NarrativeQA ROUGE-L", "narrativeqa", "rouge_l", "ci", "reader"),
+    ("NarrativeQA METEOR (exact)", "narrativeqa", "meteor", "ci", "reader"),
+    ("QuALITY acc.", "quality", "accuracy", "ci", "reader"),
+    ("p50 latency (ms)", "narrativeqa", "latency_ms", "p50", "reader"),
+    ("$ per 1k questions (equiv.)", "narrativeqa", "per_1k", "cost_usd_equiv", "reader"),
 ]
+N_COLUMN = "n (retrieval / reader)"
 
 
 RECALL_KS = (1, 3, 5, 10, 20, 50)
@@ -59,36 +61,59 @@ def _cell(run: RunSummary | None, metric: str, kind: str):
     if kind == "ci":
         return None if m.get("mean") is None else {"mean": m["mean"], "lo": m["lo"], "hi": m["hi"], "n": m["n"]}
     v = m.get(kind)
-    return None if v is None else {"mean": v}
+    return None if v is None else {"mean": v, **({"n": m["n"]} if "n" in m else {})}
+
+
+def _sources(runs: list[RunSummary], budget: str) -> dict[tuple[str, str], dict[str, RunSummary]]:
+    """Per (method, dataset) at `budget`: "reader" = newest run that called the reader (n_reader > 0), "retr" = newest
+    retrieval-only run, else the reader run itself. So a 200-question reader run never replaces the full-set retrieval run."""
+    out: dict[tuple[str, str], dict[str, RunSummary]] = {}
+    for r in sorted(runs, key=lambda r: (r.created_at, r.id)):
+        if r.budget == budget:
+            d = out.setdefault((r.method, r.dataset), {})
+            d["reader" if r.n_reader else "retr"] = r
+    for d in out.values():
+        d.setdefault("retr", d.get("reader"))
+    return out
 
 
 def build_leaderboard(runs: list[RunSummary], budget: str = "4k", get_run=None) -> dict:
-    """Newest run per (method, dataset) at `budget`. Latency / cost fall back to the QuALITY run.
-    Each row also carries `recall_curve` (k -> recall proxy, from the stored `recall_proxy@k` metrics) and, when
-    `get_run(id) -> RunRecord` is given, `stages` (stage -> latency samples). Both are omitted when not recorded."""
-    latest: dict[tuple[str, str], RunSummary] = {}
-    for r in sorted(runs, key=lambda r: (r.created_at, r.id)):
-        if r.budget == budget:
-            latest[(r.method, r.dataset)] = r
-    order = {n: i for i, n in enumerate(METHODS)}
-    methods = sorted({m for m, _ in latest}, key=lambda m: (order.get(m, len(order)), m))
+    """One row per method at `budget`, merging the newest retrieval-only run and the newest reader run of each
+    (method, dataset): retrieval columns (routing, recall) from the retrieval run, reader columns (F1, ROUGE-L, METEOR,
+    accuracy, cost, and p50 latency since it includes the reader) from the reader run, each cell with its own n. Latency
+    and cost fall back to the QuALITY runs. Rows carry `n` (questions per dataset: retrieval run / reader calls),
+    `recall_curve` (k -> recall proxy) and, when `get_run(id) -> RunRecord` is given, `stages` (stage -> latency
+    samples; the reader stage comes from the reader run). Optional parts are omitted when not recorded."""
+    src = _sources(runs, budget)
+    order = {n: i for i, n in enumerate([*METHODS, *ABLATIONS])}
+    methods = sorted({m for m, _ in src}, key=lambda m: (order.get(m, len(order)), m))
     rows = []
     for m in methods:
         cells = {}
-        for title, ds, key, kind in COLUMNS:
-            cell = _cell(latest.get((m, ds)), key, kind)
+        for title, ds, key, kind, which in COLUMNS:
+            def pick(d):    # latency / cost: the reader run, else the retrieval run
+                return d.get(which) or (d.get("retr") if kind != "ci" else None)
+            cell = _cell(pick(src.get((m, ds), {})), key, kind)
             if cell is None and kind != "ci":
-                cell = _cell(latest.get((m, "quality")), key, kind)
+                cell = _cell(pick(src.get((m, "quality"), {})), key, kind)
             cells[title] = cell
         row = {"method": m, "cells": cells,
-               "runs": {ds: latest[(m, ds)].id for ds in ("narrativeqa", "quality") if (m, ds) in latest}}
-        base = latest.get((m, "narrativeqa")) or latest.get((m, "quality"))
+               "runs": {ds: src[(m, ds)]["retr"].id for ds in ("narrativeqa", "quality") if (m, ds) in src},
+               "reader_runs": {ds: src[(m, ds)]["reader"].id for ds in ("narrativeqa", "quality")
+                               if src.get((m, ds), {}).get("reader")},
+               "n": {ds: {"retrieval": src[(m, ds)]["retr"].n_questions,
+                          "reader": src[(m, ds)]["reader"].n_reader if src[(m, ds)].get("reader") else 0}
+                     for ds in ("narrativeqa", "quality") if (m, ds) in src}}
+        pick = src.get((m, "narrativeqa")) or src.get((m, "quality")) or {}
+        base, rdr = pick.get("retr"), pick.get("reader")
         curve = {str(k): base.metrics[f"recall_proxy@{k}"]["mean"] for k in RECALL_KS
                  if base and (base.metrics.get(f"recall_proxy@{k}") or {}).get("mean") is not None}
         if curve:
             row["recall_curve"] = curve
-        rec = get_run(base.id) if base and get_run else None
-        stages = stage_samples(rec) if rec else {}
+        stages = stage_samples(get_run(base.id)) if base and get_run and get_run(base.id) else {}
+        if rdr and rdr is not base and get_run and get_run(rdr.id):
+            if reader := stage_samples(get_run(rdr.id)).get("reader"):
+                stages["reader"] = reader
         if stages:
             row["stages"] = stages
         rows.append(row)
@@ -105,13 +130,19 @@ def _fmt(title: str, cell) -> str:
     return f"{cell['mean']:.3f} ({cell['lo']:.3f}-{cell['hi']:.3f})"
 
 
+def _n(row: dict) -> str:
+    return "; ".join(f"{ds[:3].upper() if ds == 'quality' else 'NQA'} {v['retrieval']} / {v['reader']}"
+                     for ds, v in row.get("n", {}).items()) or "n/a"
+
+
 def render_markdown(lb: dict) -> str:
-    cols = lb["columns"]
+    cols = lb["columns"] + [N_COLUMN]
     out = [f"Budget {lb['budget']}. Cells: mean (95% bootstrap CI). Recall is a proxy (a reference answer "
-           "appears in retrieved text), not gold-passage recall. Cost is the CLI's equivalent cost, not billed.", "",
+           "appears in retrieved text), not gold-passage recall. Retrieval columns come from the full-set retrieval run, reader "
+           "columns from the capped reader run. Last column: questions in the retrieval run / questions the reader answered. Cost is the CLI's equivalent cost, not billed.", "",
            "| Method | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
     for r in lb["rows"]:
-        out.append(f"| {r['method']} | " + " | ".join(_fmt(c, r["cells"][c]) for c in cols) + " |")
+        out.append(f"| {r['method']} | " + " | ".join([_fmt(c, r["cells"][c]) for c in lb["columns"]] + [_n(r)]) + " |")
     return "\n".join(out) + "\n"
 
 

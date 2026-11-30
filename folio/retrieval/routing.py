@@ -20,6 +20,7 @@ from folio.ingest.index import DENSE, SPARSE
 from folio.ingest.text import TOKEN_RE
 
 BOOKS = "books"
+BOOKS_NOLLM = "books_nollm"   # ablation index: books without LLM synopses
 RRF_K = 60
 OPENING_TOKENS = 200
 
@@ -57,8 +58,9 @@ def ensure_books_collection(client, dim: int = 384, name: str = BOOKS) -> None:
 
 
 def index_books(client, emb: Embedder, items: Iterable[tuple[Book, str]], benchmark_ids: frozenset[int] = frozenset(),
-                name: str = BOOKS, batch: int = 32) -> int:
-    """items = (Book, synopsis). Point id = Book.id (= Gutenberg id), so re-indexing overwrites."""
+                name: str = BOOKS, batch: int = 32, kinds: dict[int, str] | None = None) -> int:
+    """items = (Book, synopsis). Point id = Book.id (= Gutenberg id), so re-indexing overwrites. Payload `benchmark` =
+    "narrativeqa" | "quality" | "none" (from `kinds`; an id only in `benchmark_ids` counts as "narrativeqa")."""
     from qdrant_client import models as m
     ensure_books_collection(client, emb.dim, name)
     items, n = list(items), 0
@@ -67,7 +69,8 @@ def index_books(client, emb: Embedder, items: Iterable[tuple[Book, str]], benchm
         dense = emb.dense([s for _, s in part])
         sparse = emb.sparse([f"{b.title} {b.author or ''} {s}" for b, s in part])
         client.upsert(name, points=[
-            m.PointStruct(id=b.id, payload={**b.model_dump(), "synopsis": s, "is_benchmark": b.id in benchmark_ids},
+            m.PointStruct(id=b.id, payload={**b.model_dump(), "synopsis": s, "is_benchmark": b.id in benchmark_ids or b.id in (kinds or {}),
+                                        "benchmark": (kinds or {}).get(b.id) or ("narrativeqa" if b.id in benchmark_ids else "none")},
                           vector={DENSE: d, SPARSE: m.SparseVector(indices=sp[0], values=sp[1])})
             for (b, s), d, sp in zip(part, dense, sparse)], wait=True)
         n += len(part)
@@ -123,14 +126,16 @@ class BookRouter:
         return [BookHit(book=books[b], score=scores[b]) for b in top]
 
 
-def build_books_index(repo, client, emb: Embedder, synopses_path=None, benchmark_ids: frozenset[int] = frozenset()) -> int:
+def build_books_index(repo, client, emb: Embedder, synopses_path=None, benchmark_ids: frozenset[int] = frozenset(),
+                      name: str = BOOKS, kinds: dict[int, str] | None = None) -> int:
     synopses = load_synopses(synopses_path) if synopses_path else None
     n, off = 0, 0
     while True:
         books, total = repo.list(off, 200)
         if not books:
             return n
-        n += index_books(client, emb, [(b, make_synopsis(b, repo.text(b.id), synopses)) for b in books], benchmark_ids)
+        n += index_books(client, emb, [(b, make_synopsis(b, repo.text(b.id), synopses)) for b in books], benchmark_ids,
+                       name, kinds=kinds)
         off += len(books)
 
 
@@ -139,12 +144,16 @@ if __name__ == "__main__":
     from folio.ingest.embed import FastEmbedEmbedder
     from folio.ingest.index import make_client
     from folio.ingest.deps import make_repo
+    from folio.ingest.gutenberg import benchmark_kinds_from_eval_cache
     ap = argparse.ArgumentParser()
     ap.add_argument("ingest_dir")
     ap.add_argument("--synopses")
     ap.add_argument("--benchmark-ids", help="file with one Gutenberg id per line")
+    ap.add_argument("--eval-cache", help="data/eval dir: marks which benchmark (narrativeqa | quality) each book is in")
+    ap.add_argument("--collection", default=BOOKS, help="books collection name (e.g. books_nollm for the no-LLM ablation)")
     ap.add_argument("--qdrant-url")
     a = ap.parse_args()
+    kinds = benchmark_kinds_from_eval_cache(a.eval_cache) if a.eval_cache else None
     ids = frozenset(int(x) for x in Path(a.benchmark_ids).read_text().split()) if a.benchmark_ids else frozenset()
     cl = make_client(url=a.qdrant_url, path=None if a.qdrant_url else f"{a.ingest_dir}/qdrant")
-    print(build_books_index(make_repo(a.ingest_dir), cl, FastEmbedEmbedder(), a.synopses, ids), "books indexed")
+    print(build_books_index(make_repo(a.ingest_dir), cl, FastEmbedEmbedder(), a.synopses, ids, a.collection, kinds), "books indexed in", a.collection)

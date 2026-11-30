@@ -42,12 +42,12 @@ Pass: `dc config -q` prints nothing (exit 0); `claude --version` works on the ho
 ## 3. Build and start
 
 ```bash
-dc up -d --build          # first build on arm64 takes several minutes; add EXTRA_PIP in .env if pyproject lags (see progress file)
+dc up -d --build          # first build on arm64 takes several minutes (the image installs the ingest, eval and galaxy extras)
 ```
 
-Optional profiles: `--profile web` (UI), `--profile local-llm` (ollama).
+The UI (`web`) is a normal service. Optional profile: `--profile local-llm` (ollama).
 
-Pass: `dc ps` shows every service `healthy` (api, worker, qdrant, postgres, pgbackup, redis, langfuse, nginx) within ~3 min.
+Pass: `dc ps` shows every service `healthy` (api, worker, web, qdrant, postgres, pgbackup, redis, langfuse, nginx) within ~3 min.
 
 ## 4. Migrate the database
 
@@ -97,13 +97,12 @@ Shorthand for this and the next sections (repo root, `.env` loaded by compose):
 
 ```bash
 alias wk='docker compose run --rm worker'
-vcp() { docker run --rm -v ${COMPOSE_PROJECT_NAME:-folio}_worker_data:/d -v "$PWD":/in alpine sh -c "mkdir -p /d/$2 && cp -r /in/$1 /d/$2/"; }   # host path -> worker volume (/app/data/...)
+vcp() { docker run --rm -v ${COMPOSE_PROJECT_NAME:-folio}_app_data:/d -v "$PWD":/in alpine sh -c "mkdir -p /d/$2 && cp -r /in/$1 /d/$2/"; }   # host path -> worker volume (/app/data/...)
 Q=http://qdrant:6333
 ```
 
-The worker image installs only the `pyproject.toml` dependencies. Until the Dockerfile installs the extras, put this in `.env` and rebuild
-(`dc up -d --build`): `EXTRA_PIP="qdrant-client==1.14.2 fastembed==0.6.1 datasets==3.2.0 langfuse==2.60.3 umap-learn==0.5.7"`.
-The `api` and `worker` services must mount one shared volume at `/app/data` (galaxy file, models, RAPTOR trees); see `docs/progress/B4-data.md`, Needs.
+The image installs the `ingest`, `eval` and `galaxy` extras, and `api` and `worker` share one volume (`app_data`) at `/app/data`
+(galaxy file, models, RAPTOR trees); `x-app-env` in `docker-compose.yml` points the `FOLIO_*` paths at it. `data/...` below means `/app/data/...`.
 
 ```bash
 # 8.1 evaluation datasets (their gold Gutenberg ids decide which books are required)
@@ -136,17 +135,18 @@ Notebook (T4, internet on), cells in order:
 pip install -q qdrant-client==1.14.2 fastembed-gpu==0.6.1
 git clone https://github.com/<owner>/folio.git && cd folio && git checkout <release-branch> && pip install -q -e .
 curl -sL https://github.com/qdrant/qdrant/releases/download/v1.13.6/qdrant-x86_64-unknown-linux-gnu.tar.gz | tar xz && (./qdrant > /tmp/qdrant.log 2>&1 &)
-# upload data/eval/*.jsonl, data/downloads.csv and data/benchmark_ids.txt (step 10.1) from the VM as a notebook dataset first
+# upload data/eval/*.jsonl and data/downloads.csv from the VM as a notebook dataset first
 unset DATABASE_URL        # the notebook writes JSON files, not Postgres
-python -m folio.ingest.cli --n 5000 --eval-cache data/eval --downloads data/downloads.csv --root /kaggle/working/ingest --qdrant-url http://localhost:6333
+python -m folio.ingest.cli --n 5000 --eval-cache data/eval --downloads data/downloads.csv --root /kaggle/working/ingest --qdrant-url http://localhost:6333 --gpu
 python notebooks/synopsis_qwen.py      # Qwen2.5-3B-Instruct synopses -> synopses.jsonl (the file is `# %%` cells; paste them as notebook cells)
-python -m folio.retrieval.routing /kaggle/working/ingest --synopses synopses.jsonl --benchmark-ids benchmark_ids.txt --qdrant-url http://localhost:6333
+python -m folio.retrieval.routing /kaggle/working/ingest --synopses synopses.jsonl --eval-cache data/eval --qdrant-url http://localhost:6333
 curl -s -X POST http://localhost:6333/collections/chunks/snapshots; curl -s -X POST http://localhost:6333/collections/books/snapshots
 # download each snapshot with GET /collections/<name>/snapshots/<file> as chunks.snapshot and books.snapshot,
 # plus /kaggle/working/ingest/{meta,text} and synopses.jsonl
 ```
 
-`FastEmbedEmbedder` has no `providers=` argument yet, so the notebook embeds on CPU unless that one-line change is made (progress file, open questions).
+`--gpu` makes the dense model use `CUDAExecutionProvider` (`FastEmbedEmbedder(providers=[...])`, needs `fastembed-gpu`; the BM25 sparse model stays on CPU).
+If the `pip install` of `fastembed-gpu` and the repo's `fastembed` pin conflict in the notebook, uninstall `fastembed` first. Pass: the ingest log shows a CUDA provider, and `nvidia-smi` shows load while it runs.
 
 On the VM:
 
@@ -167,15 +167,14 @@ Synopses come from the notebook (Qwen2.5-3B, never Claude). Leave out `--synopse
 Step 9 already built `books` in the notebook; run this when you restored only `chunks`, changed synopses, or skipped the GPU path.
 
 ```bash
-# 10.1 benchmark flag: Gutenberg ids of the books that eval questions point at
-wk python -c "from folio.ingest.gutenberg import required_ids_from_eval_cache as r; open('data/benchmark_ids.txt','w').write('\n'.join(map(str, r('data/eval'))))"
 vcp synopses.jsonl data                                                   # skip for the no-LLM fallback
-# 10.2 books collection (needs the chunks collection and the books table)
-wk python -m folio.retrieval.routing data/ingest --synopses data/synopses.jsonl --benchmark-ids data/benchmark_ids.txt --qdrant-url $Q
+# 10.1 books collection (needs the chunks collection and the books table). --eval-cache marks each book narrativeqa | quality | none
+wk python -m folio.retrieval.routing data/ingest --synopses data/synopses.jsonl --eval-cache data/eval --qdrant-url $Q
+# 10.2 no-LLM synopsis ablation: same books, no --synopses (title + author + subjects + opening text), own collection
+wk python -m folio.retrieval.routing data/ingest --eval-cache data/eval --collection books_nollm --qdrant-url $Q
 ```
 
-Pass: prints `<N> books indexed` (N = books in Postgres) and `curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections/books | grep -o '"points_count":[0-9]*'` equals N.
-The no-LLM ablation is not scripted: the routing CLI has no collection-name flag (open question).
+Pass: each command prints `<N> books indexed in <collection>` (N = books in Postgres) and `curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections/books | grep -o '"points_count":[0-9]*'` equals N; the same for `books_nollm` after 10.2. `/api/galaxy` colours use the `benchmark` payload (step 11).
 
 ## 11. Galaxy
 
@@ -183,8 +182,8 @@ The no-LLM ablation is not scripted: the routing CLI has no collection-name flag
 wk python -m folio.retrieval.galaxy_build --out data/galaxy.json --ingest-dir data/ingest --qdrant-url $Q    # --reducer pca without umap
 ```
 
-Pass: it finishes without error and `curl -s http://localhost:${NGINX_PORT:-80}/api/galaxy | head -c 200` returns a non-empty JSON list
-(the API reads `FOLIO_GALAXY_FILE`, default `data/galaxy.json`, so it needs the same `/app/data` volume).
+Pass: it finishes without error and `curl -s http://localhost:${NGINX_PORT:-80}/api/galaxy | head -c 200` returns JSON with non-empty `points` (`b` is 0, 1 NarrativeQA or 2 QuALITY)
+(the API reads `FOLIO_GALAXY_FILE`, `/app/data/galaxy.json` in compose, on the shared volume).
 
 ## 12. Rerankers: fetch and benchmark
 
@@ -194,7 +193,7 @@ wk python -m folio.retrieval.rerank bench data/models minilm bge-m3
 ```
 
 Pass: `bench` prints JSON with `median_s` for both models. This PC measured MiniLM at 2.9 s/query; bge-m3 is estimated at 80-100 s/query. Keep
-`FOLIO_RERANK_MODEL=minilm` unless the arm64 numbers say otherwise. `make eval` passes `FOLIO_RERANK_DIR=data/models` itself.
+`FOLIO_RERANK_MODEL=minilm` unless the arm64 numbers say otherwise. Compose sets `FOLIO_RERANK_DIR=/app/data/models` for api and worker.
 
 ## 13. Eval runs
 
@@ -208,9 +207,13 @@ make eval METHOD=all DATASET=all BUDGET=all EVAL_ARGS="--reader --reader-name cl
 make eval METHOD=bm25,dense,hybrid DATASET=all BUDGET=all
 # 13.2 rerank rows cost ~3 s/query: sample them (hours otherwise)
 make eval METHOD=hybrid-rerank,two-stage,two-stage-dos,raptor,oracle-book DATASET=all BUDGET=all EVAL_ARGS="--limit 1000"
-# 13.3 reader runs last (the leaderboard takes the newest run per method, dataset and budget): 8 methods x 2 datasets x 200 questions
+# 13.3 reader runs (the leaderboard merges them with the retrieval-only runs above, so order does not matter): 8 methods x 2 datasets x 200 questions
 make eval METHOD=all DATASET=all BUDGET=4k EVAL_ARGS="--reader --reader-name claude --limit 200"
+# 13.4 no-LLM synopsis ablation (needs 10.2); shows as the row `two-stage-nollm`, not part of `--method all`
+make eval METHOD=two-stage-nollm DATASET=all BUDGET=4k
 ```
+
+Every run also does a second, untrimmed top-50 retrieval per question for recall@20/@50 (about 2x retrieval time; `--no-deep-recall` skips it and the curve stops near @10).
 
 Pass: the dry run ends `expected reader calls: 3200`; each run prints `<run-id>: n=... reader_n=... route@1=... recall=...`, with `reader_n=200` in 13.3
 and `0` elsewhere, and no `Traceback`. Results are in Postgres:

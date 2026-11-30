@@ -13,6 +13,8 @@ Oracle: `oracle_book` needs the gold book as `book_id`; without one it degrades 
 """
 from __future__ import annotations
 
+import copy
+
 import time
 
 from folio.contracts import BUDGET_TOKENS, BookHit, Chunk, Hit, MethodConfig, RetrievalResult
@@ -22,7 +24,7 @@ from folio.ingest.text import count_tokens
 
 from .raptor import TreeStore, collapsed_search, node_chunk
 from .rerank import Reranker
-from .routing import BOOKS, RRF_K, BookRouter
+from .routing import BOOKS, BOOKS_NOLLM, RRF_K, BookRouter
 
 VOTE_K = 50          # passages whose vote feeds book routing
 RERANK_POOL = 50     # candidates the cross-encoder sees
@@ -52,6 +54,12 @@ class TwoStageRetriever:
         self.client, self.emb, self.reranker, self.trees = client, emb, reranker, trees
         self.router = router or BookRouter(client, emb, books)
         self.chunks, self.vote_k, self.rerank_pool = chunks, vote_k, rerank_pool
+
+    def with_books(self, books: str) -> "TwoStageRetriever":
+        """Same retriever routing on another books collection (the no-LLM synopsis ablation)."""
+        other = copy.copy(self)
+        other.router = BookRouter(self.client, self.emb, books)
+        return other
 
     # -- passage search ---------------------------------------------------------------------------------------
     def _passages(self, dq, sq, method: MethodConfig, book_ids: list[int] | None, k: int) -> list[Hit]:
@@ -116,8 +124,8 @@ class TwoStageRetriever:
             T[stage] = (now - t) * 1000
             t = now
 
-        budget = BUDGET_TOKENS[method.budget]
-        depth = max(method.top_k, budget // PASSAGES_PER_BUDGET_TOKEN)
+        budget = BUDGET_TOKENS.get(method.budget)      # a budget key outside BUDGET_TOKENS = no trim (eval recall depth)
+        depth = max(method.top_k, budget // PASSAGES_PER_BUDGET_TOKEN) if budget else method.top_k
         pool = max(depth, self.rerank_pool) if method.rerank and self.reranker else depth
         dq = self.emb.dense_query(question) if (method.dense or method.raptor) else None
         sq = None
@@ -147,7 +155,8 @@ class TwoStageRetriever:
             hits = sorted((h.model_copy(update={"rerank": s, "score": s}) for h, s in zip(hits, sc)),
                           key=lambda h: -h.score)
             lap("rerank")
-        hits = trim_to_budget(hits, budget)
+        if budget:
+            hits = trim_to_budget(hits, budget)
         if method.dos_order:
             hits = dos_sort(hits)
         lap("trim")
@@ -157,6 +166,8 @@ class TwoStageRetriever:
 def register_methods(retriever) -> None:
     """Wire every plan row (bm25, dense, hybrid, hybrid-rerank, two-stage, two-stage-dos, raptor, oracle-book) into
     B2's eval registry; the same retriever object serves them all, the MethodConfig does the rest."""
-    from folio.eval.registry import METHODS, register_retriever
+    from folio.eval.registry import ABLATIONS, METHODS, register_retriever
     for name in METHODS:
         register_retriever(name, lambda _questions, r=retriever: r)
+    for name in ABLATIONS:     # two-stage-nollm routes on BOOKS_NOLLM (`routing --collection books_nollm`)
+        register_retriever(name, lambda _questions, r=retriever.with_books(BOOKS_NOLLM): r)

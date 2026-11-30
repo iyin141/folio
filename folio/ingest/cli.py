@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mirror", default=g.MIRROR)
     ap.add_argument("--model-cache", help="fastembed cache dir (use with --offline after hf_fetch)")
     ap.add_argument("--offline", action="store_true", help="local_files_only for models")
+    ap.add_argument("--gpu", action="store_true", help="embed on CUDA (CUDAExecutionProvider; needs fastembed-gpu)")
     ap.add_argument("--fake-embedder", action="store_true", help="hashing embedder, no model download (testing only)")
     ap.add_argument("--min-interval", type=float, default=1.0, help="seconds between mirror requests")
     ap.add_argument("--no-catalog", action="store_true", help="skip pg_catalog.csv (15 MB): only --required-ids, titles from headers")
@@ -42,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     n = min(a.n, SMOKE_N) if a.smoke else a.n
     entries = g.select_books(catalog, n, required, g.load_downloads(a.downloads) if a.downloads else None)
     print(f"selected {len(entries)} books ({len(set(required))} required)")
-    emb = FakeEmbedder() if a.fake_embedder else FastEmbedEmbedder(a.model_cache, a.offline)
+    emb = FakeEmbedder() if a.fake_embedder else FastEmbedEmbedder(a.model_cache, a.offline, providers=["CUDAExecutionProvider"] if a.gpu else None)
     client = make_client(url=a.qdrant_url, path=None if a.qdrant_url else str(root / "qdrant"))
     stats = ingest_many(entries, root, make_repo(str(root)), client, emb, dl, a.mirror, SMOKE_MAX_BYTES if a.smoke else None)
     print(json.dumps(stats))

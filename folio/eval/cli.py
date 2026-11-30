@@ -63,6 +63,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--reader-name", default="fake", help="fake | claude | ollama")
     ap.add_argument("--reader-cap", type=int, default=READER_CAP, help=f"max reader questions (hard cap {READER_CAP})")
     ap.add_argument("--retriever", default="twostage", choices=["twostage", "qdrant"])
+    ap.add_argument("--deep-recall", action=argparse.BooleanOptionalAction, default=True,
+                    help="second untrimmed top-50 retrieval per question for recall@20/@50 (about 2x retrieval time)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--resamples", type=int, default=1000)
     ap.add_argument("--data-dir", default="data/eval")
@@ -98,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             for budget in budgets:
                 run = run_eval(retriever=retriever, reader=reader, method=method, dataset=ds, questions=questions,
                                budget=budget, limit=a.limit, seed=a.seed, reader_cap=a.reader_cap,
-                               resamples=a.resamples, reader_name=a.reader_name if a.reader else None,
+                               resamples=a.resamples, reader_name=a.reader_name if a.reader else None, deep_recall=a.deep_recall,
                                book_id_for=lambda gid: gid,      # Book.id IS the Gutenberg id
                                run_id=a.run_id if a.run_id and len(methods) * len(datasets) * len(budgets) == 1 else None)
                 store.save_run(run)

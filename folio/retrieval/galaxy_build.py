@@ -26,6 +26,11 @@ def project(vectors, reducer: str = "umap", seed: int = 0) -> list[list[float]]:
     return (x @ np.linalg.svd(x, full_matrices=False)[2][:2].T).tolist()
 
 
+def benchmark_code(payload: dict) -> int:
+    kind = payload.get("benchmark")
+    return {"narrativeqa": 1, "quality": 2}.get(kind, 1 if kind is None and payload.get("is_benchmark") else 0)
+
+
 def build_galaxy(client, reducer: str = "umap", name: str = BOOKS) -> dict:
     rows, off = [], None
     while True:
@@ -41,9 +46,9 @@ def build_galaxy(client, reducer: str = "umap", name: str = BOOKS) -> dict:
         subj = (p.payload.get("subjects") or ["Other"])[0]
         if subj not in subjects:
             subjects.append(subj)
-        # b: 0 plain, 1 benchmark book (the payload does not say which benchmark; the UI's NarrativeQA toggle shows b=1)
+        # b: 0 plain, 1 NarrativeQA book, 2 QuALITY book (payload `benchmark`; older payloads with only is_benchmark = 1)
         points.append({"id": p.id, "x": round(c[0], 5), "y": round(c[1], 5), "s": subjects.index(subj),
-                       "b": 1 if p.payload.get("is_benchmark") else 0,
+                       "b": benchmark_code(p.payload),
                        "t": p.payload.get("title") or "", "a": p.payload.get("author") or ""})
     return {"subjects": subjects, "points": points}
 

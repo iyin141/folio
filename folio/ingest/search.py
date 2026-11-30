@@ -62,11 +62,11 @@ class QdrantRetriever:
             order, main = run("dense", dq, DENSE, k), "dense"
 
         hits, used = [], 0
-        budget = BUDGET_TOKENS[method.budget]
+        budget = BUDGET_TOKENS.get(method.budget)   # unknown key = no trim (eval recall depth)
         for pid in order[:k]:
             ch = Chunk(**payload[pid])
             n = count_tokens(ch.text)
-            if hits and used + n > budget:                   # trim to the budget (the top hit is always kept)
+            if budget and hits and used + n > budget:                   # trim to the budget (the top hit is always kept)
                 break
             used += n
             s = scores[pid]

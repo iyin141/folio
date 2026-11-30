@@ -91,3 +91,37 @@ def test_cli_and_store(tmp_path):
     assert by["4k"].n_reader == 4 and by["2k"].n_reader == 0 and by["8k"].n_reader == 0
     full = JsonFileStore(res).get_run(by["4k"].id)
     assert len(full.results) == 4 and JsonFileStore(res).get_run("nope") is None
+
+
+class DeepRetriever:
+    """Budget-trimmed call: 3 hits. Untrimmed call (budget outside BUDGET_TOKENS): 50 ranked, the answer is rank 7."""
+
+    def __init__(self):
+        self.calls = []
+
+    def retrieve(self, question, method, book_id=None):
+        from folio.contracts import Chunk, Hit, RetrievalResult
+        self.calls.append((method.budget, method.top_k, method.dos_order))
+        n = 3 if method.budget == "4k" else method.top_k
+        hits = [Hit(chunk=Chunk(book_id=5, chapter_idx=0, chunk_idx=i, start_char=i * 10, end_char=i * 10 + 9,
+                                text="the answer is zebra" if i == 6 else f"filler {i}"), score=1.0) for i in range(n)]
+        return RetrievalResult(hits=hits, timings_ms={"route": 4.0, "passages": 6.0})
+
+
+def test_recall_curve_timings_and_evidence_spans():
+    q = Question(id="q1", dataset="narrativeqa", question="what?", references=["zebra"], gold_gutenberg_id=5)
+    retr = DeepRetriever()
+    method = get_method("fake").model_copy(update={"dos_order": True})
+    run = run_eval(retriever=retr, reader=FakeReader(), method=method, dataset="narrativeqa", questions=[q],
+                   resamples=20)
+    assert retr.calls == [("4k", 10, True), ("recall", 50, False)]       # deep call: top_k 50, no trim, no DOS
+    r = run.results[0]
+    assert r.recall_at == {"1": False, "3": False, "5": False, "10": True, "20": True, "50": True}
+    assert [run.metrics[f"recall_proxy@{k}"]["mean"] for k in (1, 3, 5, 10, 20, 50)] == [0, 0, 0, 1, 1, 1]
+    assert r.recall is False                                              # the 3 budget-trimmed hits miss it
+    assert set(r.timings_ms) == {"route", "passages", "reader"} and r.timings_ms["route"] == 4.0
+    assert r.evidence == [{"book_id": 5, "start_char": i * 10, "end_char": i * 10 + 9} for i in range(3)]
+    off = run_eval(retriever=DeepRetriever(), reader=None, method=method, dataset="narrativeqa", questions=[q],
+                   resamples=20, deep_recall=False)
+    assert off.results[0].recall_at == dict.fromkeys(["1", "3", "5", "10", "20", "50"], False)
+    assert "reader" not in off.results[0].timings_ms

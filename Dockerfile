@@ -13,9 +13,9 @@ COPY .dockerignore wheelhouse* /wheelhouse/
 # deps first (cache layer), then the package itself
 COPY pyproject.toml README.md ./
 COPY folio/__init__.py folio/__init__.py
-# EXTRA_PIP: pinned packages not yet in pyproject.toml (empty once the orchestrator merges NEEDS)
+# EXTRA_PIP: optional extra pins on top of the extras above (normally empty)
 ARG EXTRA_PIP=""
-RUN pip install --retries 10 --find-links /wheelhouse . $EXTRA_PIP
+RUN pip install --retries 10 --find-links /wheelhouse ".[ingest,eval,galaxy]" $EXTRA_PIP
 COPY folio folio
 RUN pip install --retries 10 --find-links /wheelhouse --no-deps .
 
@@ -26,6 +26,7 @@ COPY --from=builder /opt/venv /opt/venv
 WORKDIR /app
 COPY alembic.ini ./
 COPY migrations migrations
+RUN mkdir -p /app/data && chown 1000:1000 /app/data   # named volume inherits this owner
 USER 1000:1000
 
 FROM runtime AS api

@@ -29,14 +29,18 @@ class FastEmbedEmbedder:
 
     dim = DENSE_DIM
 
-    def __init__(self, cache_dir: str | None = None, local_files_only: bool = False, threads: int | None = None):
+    def __init__(self, cache_dir: str | None = None, local_files_only: bool = False, threads: int | None = None,
+                 providers: list[str] | None = None):
+        """providers: onnxruntime providers for the dense model, e.g. ["CUDAExecutionProvider"] on the GPU notebook
+        (needs fastembed-gpu); None = CPU. The BM25 sparse model is CPU only and ignores it."""
         self._kw = {"cache_dir": cache_dir, "local_files_only": local_files_only, "threads": threads}
+        self._providers = providers
         self._d = self._s = None
 
     def _dense(self):
         if self._d is None:
             from fastembed import TextEmbedding
-            self._d = TextEmbedding(DENSE_MODEL, **self._kw)
+            self._d = TextEmbedding(DENSE_MODEL, **self._kw, **({"providers": self._providers} if self._providers else {}))
         return self._d
 
     def _sparse(self):
