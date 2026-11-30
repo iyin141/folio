@@ -83,3 +83,25 @@ def test_importing_the_api_loads_no_heavy_modules():
             "print([m for m in ('torch','umap','sklearn','onnxruntime','sentence_transformers') if m in sys.modules])")
     out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True).stdout
     assert out.strip() == "[]"
+
+
+def test_benchmark_kind_in_books_payload_and_galaxy_b(emb, tmp_path):
+    import shutil
+    from pathlib import Path
+
+    from folio.contracts import Book
+    from folio.ingest.gutenberg import benchmark_kinds_from_eval_cache
+    from folio.ingest.index import make_client
+    from folio.retrieval.routing import index_books
+    fx = Path(__file__).parents[1] / "eval" / "fixtures"
+    shutil.copy(fx / "narrativeqa_test_sample.jsonl", tmp_path / "narrativeqa_test.jsonl")
+    shutil.copy(fx / "quality_dev_sample.jsonl", tmp_path / "quality_dev.jsonl")
+    kinds = benchmark_kinds_from_eval_cache(tmp_path)
+    assert set(kinds.values()) == {"narrativeqa", "quality"} and len(kinds) == 5   # 2 NarrativeQA + 3 QuALITY books
+    nqa, qua = next(g for g, k in kinds.items() if k == "narrativeqa"), next(g for g, k in kinds.items() if k == "quality")
+    cl = make_client()
+    index_books(cl, emb, [(Book(id=i, title=f"b{i}"), "synopsis") for i in (nqa, qua, 7, 8)],
+                benchmark_ids=frozenset({8}), kinds=kinds)               # 8: legacy id list only
+    payload = {p.id: p.payload for p in cl.retrieve("books", [nqa, qua, 7, 8], with_payload=True)}
+    assert [payload[i]["benchmark"] for i in (nqa, qua, 7, 8)] == ["narrativeqa", "quality", "none", "narrativeqa"]
+    assert {r["id"]: r["b"] for r in build_galaxy(cl, reducer="pca")["points"]} == {nqa: 1, qua: 2, 7: 0, 8: 1}

@@ -70,6 +70,17 @@ def required_ids_from_eval_cache(cache_dir) -> list[int]:
     return sorted(ids)
 
 
+def benchmark_kinds_from_eval_cache(cache_dir) -> dict[int, str]:
+    """Gutenberg id -> "narrativeqa" | "quality" for the books eval questions point at (a book in both = narrativeqa)."""
+    from folio.eval.datasets import narrativeqa, quality
+    d, out = Path(cache_dir), {}
+    for kind, name, load in (("quality", quality.CACHE_NAME, quality.load_quality),
+                             ("narrativeqa", narrativeqa.CACHE_NAME, narrativeqa.load_narrativeqa)):
+        if (d / name).exists():
+            out |= {q.gold_gutenberg_id: kind for q in load(d / name) if q.routing_eligible}
+    return out
+
+
 def load_downloads(path) -> dict[int, int]:
     """Optional popularity file: lines `id,downloads` (pg_catalog.csv has no download counts)."""
     out = {}
