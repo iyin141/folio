@@ -62,3 +62,22 @@ class PgBookRepo:
     def text(self, book_id: int) -> str | None:
         with self.S() as s:
             return s.scalar(select(BookText.text).where(BookText.book_id == book_id))
+
+
+def import_json(src: str, dest: PgBookRepo) -> int:
+    """Copy a JsonRepo directory (meta/*.json + text/*.txt, e.g. produced on Kaggle) into Postgres."""
+    from .repo import JsonRepo
+    repo, n = JsonRepo(src), 0
+    for book_id in sorted(int(p.stem) for p in repo.meta.glob("*.json")):
+        dest.save(repo.get(book_id), repo.text(book_id) or "")
+        n += 1
+    return n
+
+
+if __name__ == "__main__":
+    import sys
+
+    from folio.db.session import session_factory
+    if len(sys.argv) != 3 or sys.argv[1] != "import-json":
+        raise SystemExit("usage: python -m folio.ingest.repo_pg import-json INGEST_DIR   (needs DATABASE_URL)")
+    print(f"imported {import_json(sys.argv[2], PgBookRepo(session_factory()))} books")

@@ -5,6 +5,9 @@ N ?= 500
 METHOD ?= two-stage
 DATASET ?= narrativeqa
 EVAL_ARGS ?=
+# models live in the worker data volume (fetch steps in docs/VM_RUNBOOK.md)
+EVAL_ENV ?= -e FOLIO_RERANK_DIR=data/models -e FOLIO_MODEL_CACHE=data/models/fastembed -e FOLIO_READER_MODEL=claude-haiku-5-5
+LB_ARGS ?=
 INGEST_ARGS ?=
 BUDGET ?= 4k
 
@@ -30,10 +33,10 @@ ingest:
 	$(DC) run --rm worker python -m folio.ingest.cli --n $(N) $(INGEST_ARGS)
 
 eval:
-	$(DC) run --rm worker python -m folio.eval.cli --method $(METHOD) --dataset $(DATASET) --budget $(BUDGET) $(EVAL_ARGS)
+	$(DC) run --rm $(EVAL_ENV) worker python -m folio.eval.cli --method $(METHOD) --dataset $(DATASET) --budget $(BUDGET) $(EVAL_ARGS)
 
 leaderboard:
-	$(DC) run --rm worker python -m folio.eval.leaderboard
+	$(DC) run --rm worker python -m folio.eval.leaderboard $(LB_ARGS)
 
 # Upload ./snapshots/<collection>.snapshot files into Qdrant.
 snapshot-restore:

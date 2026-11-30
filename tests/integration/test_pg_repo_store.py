@@ -77,3 +77,13 @@ def test_selected_by_env(db_url, tmp_path, monkeypatch):
     monkeypatch.delenv("DATABASE_URL")
     monkeypatch.setenv("FOLIO_EVAL_DIR", str(tmp_path))
     assert isinstance(deps.make_repo(str(tmp_path)), JsonRepo) and isinstance(default_store(), JsonFileStore)
+
+
+def test_import_json(db_url, tmp_path):
+    from folio.ingest.repo_pg import import_json
+    src = JsonRepo(tmp_path)
+    src.save(_rec(7), "Chapter one.\nbody")
+    src.save(_rec(3), "other")
+    dest = PgBookRepo(session_factory())
+    assert import_json(str(tmp_path), dest) == 2
+    assert dest.get(7) == _rec(7) and dest.text(3) == "other"
