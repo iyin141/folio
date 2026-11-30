@@ -137,3 +137,11 @@ def test_raptor_collapsed_tree_returns_summary_nodes(retr, emb):
     r = retr.retrieve("captain ship voyage sea", METHODS["raptor"].model_copy(update={"rerank": False, "route_top_b": 1}))
     assert any(h.chunk.chapter_idx < 0 for h in r.hits) and any(h.chunk.chapter_idx >= 0 for h in r.hits)
     assert {h.chunk.book_id for h in r.hits} == {10}
+
+
+def test_budget_key_outside_budget_tokens_means_no_trim(big_client):
+    """The eval runner's deep recall call: top_k passages, no token-budget trim (100-token chunks, 2k would keep ~20)."""
+    cl, emb = big_client
+    retr = TwoStageRetriever(cl, emb, FakeReranker())
+    cfg = METHODS["hybrid-rerank"].model_copy(update={"budget": "recall", "top_k": 50})
+    assert len(retr.retrieve("captain ship sea voyage", cfg).hits) == 50

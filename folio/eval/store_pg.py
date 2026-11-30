@@ -18,7 +18,8 @@ from .store import JsonFileStore, QResult, RunRecord, RunStore, RunSummary
 
 _RUN_KEYS = ("id", "method", "budget", "created_at", "seed", "limit", "reader", "n_reader")
 _GOLD = ("question", "gold_gutenberg_id", "routing_eligible")
-_METRICS = ("route_at1", "route_at5", "recall", "f1", "rouge_l", "meteor", "correct", "cost_usd_equiv")
+_METRICS = ("route_at1", "route_at5", "recall", "f1", "rouge_l", "meteor", "correct", "cost_usd_equiv",
+            "recall_at", "timings_ms", "evidence")
 
 
 def _summary(r: EvalRun) -> RunSummary:

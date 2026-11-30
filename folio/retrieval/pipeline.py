@@ -116,8 +116,8 @@ class TwoStageRetriever:
             T[stage] = (now - t) * 1000
             t = now
 
-        budget = BUDGET_TOKENS[method.budget]
-        depth = max(method.top_k, budget // PASSAGES_PER_BUDGET_TOKEN)
+        budget = BUDGET_TOKENS.get(method.budget)      # a budget key outside BUDGET_TOKENS = no trim (eval recall depth)
+        depth = max(method.top_k, budget // PASSAGES_PER_BUDGET_TOKEN) if budget else method.top_k
         pool = max(depth, self.rerank_pool) if method.rerank and self.reranker else depth
         dq = self.emb.dense_query(question) if (method.dense or method.raptor) else None
         sq = None
@@ -147,7 +147,8 @@ class TwoStageRetriever:
             hits = sorted((h.model_copy(update={"rerank": s, "score": s}) for h, s in zip(hits, sc)),
                           key=lambda h: -h.score)
             lap("rerank")
-        hits = trim_to_budget(hits, budget)
+        if budget:
+            hits = trim_to_budget(hits, budget)
         if method.dos_order:
             hits = dos_sort(hits)
         lap("trim")

@@ -22,6 +22,7 @@ class QResult(BaseModel):
     route_at1: bool | None = None
     route_at5: bool | None = None
     recall: bool | None = None
+    recall_at: dict[str, bool] = Field(default_factory=dict)   # k -> a reference answer is in the top k (ranked, untrimmed)
     answer: str | None = None
     choice: int | None = None
     f1: float | None = None
@@ -34,6 +35,8 @@ class QResult(BaseModel):
     cost_usd_equiv: float = 0.0
     evidence_ids: list[str] = Field(default_factory=list)
     label: str | None = None
+    timings_ms: dict[str, float] = Field(default_factory=dict)   # retriever stages + "reader"
+    evidence: list[dict] = Field(default_factory=list)           # [{book_id, start_char, end_char}] handed to the reader
 
 
 class RunSummary(BaseModel):
