@@ -37,10 +37,18 @@ test("ask flow: routing, passages, streamed answer, citation opens highlighted p
   await expect(page.locator("section[data-phase]")).toHaveAttribute("data-phase", "done", { timeout: 15_000 });
   await page.screenshot({ path: "screenshots/ask-2-answer.png", fullPage: true });
 
-  // 4. citation click lands on the highlighted passage in the reader
+  // 4. a citation chip opens the side sheet with the passage; its link lands on the highlighted passage in the reader
   const cite = page.getByTestId("citation").first();
   await expect(cite).toBeVisible();
   await cite.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("sheet-passage")).not.toBeEmpty();
+  await page.screenshot({ path: "screenshots/ask-3-sheet.png" });
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await cite.click();
+  await page.getByRole("link", { name: "Open in the reader" }).click();
   await expect(page).toHaveURL(/\/books\/\d+\?start=\d+&end=\d+/);
   const m = /start=(\d+)&end=(\d+)/.exec(page.url())!;
   const hl = page.getByTestId("highlight");
@@ -145,7 +153,7 @@ test("about and mobile layouts have no console errors or horizontal scroll", asy
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
   const page = await ctx.newPage();
   const errors = watchConsole(page);
-  for (const [path, shot] of [["/", "mobile-ask"], ["/eval", "mobile-leaderboard"], ["/about", "mobile-about"], ["/books/1342", "mobile-reader"]]) {
+  for (const [path, shot] of [["/", "mobile-ask"], ["/eval", "mobile-leaderboard"], ["/about", "mobile-about"], ["/books/1342", "mobile-reader"], ["/books", "mobile-books"], ["/galaxy", "mobile-galaxy"]]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -156,15 +164,34 @@ test("about and mobile layouts have no console errors or horizontal scroll", asy
   await ctx.close();
 });
 
-test("about page and dark theme", async ({ page }) => {
+test("about page; dark is the default and the toggle switches to light and back", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/about");
   await expect(page.getByRole("heading", { name: "About Folio" })).toBeVisible();
   await expect(page.locator("#archify-diagram")).toBeVisible();
+  await expect(page.getByText("Barlow Condensed")).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/dark/);
   await page.screenshot({ path: "screenshots/about.png", fullPage: true });
-  await page.getByRole("button", { name: /Switch to dark/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: /Switch to light/ }).click();
+  await expect(page.locator("html")).toHaveClass(/light/);
   await page.goto("/");
-  await page.screenshot({ path: "screenshots/ask-dark.png" });
+  await expect(page.locator("html")).toHaveClass(/light/);   // saved choice survives a reload
+  await page.screenshot({ path: "screenshots/ask-light.png" });
+  await page.getByRole("button", { name: /Switch to dark/ }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  expect(errors).toEqual([]);
+});
+
+test("an empty corpus shows empty states, not blank pages or errors", async ({ page, context }) => {
+  const errors = watchConsole(page);
+  await context.addCookies([{ name: "mock-empty", value: "1", url: "http://localhost:3010" }]);
+  for (const [path, text] of [["/", "The library is empty"], ["/books", "No books yet"], ["/galaxy", "Nothing to map yet"], ["/eval", "No evaluation runs yet"]]) {
+    await page.goto(path);
+    await expect(page.getByTestId("empty"), path).toContainText(text);
+    await expect(page.locator(".err")).toHaveCount(0);
+  }
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeDisabled();
+  await page.screenshot({ path: "screenshots/empty-ask.png", fullPage: true });
   expect(errors).toEqual([]);
 });

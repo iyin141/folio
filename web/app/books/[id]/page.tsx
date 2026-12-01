@@ -3,6 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorNote from "@/components/ui/ErrorNote";
+import PageHeader from "@/components/ui/PageHeader";
+import Panel from "@/components/ui/Panel";
+import { SkeletonRows } from "@/components/ui/Skeleton";
 import { api } from "@/lib/api";
 import type { Chapter } from "@/lib/types";
 
@@ -36,35 +41,40 @@ function ReaderInner() {
   const mark = useRef<HTMLElement>(null);
   useEffect(() => { mark.current?.scrollIntoView({ block: "center" }); }, [text.data, start]);
 
-  if (detail.isError) return <p className="err" role="alert">Could not load this book: {String(detail.error)}</p>;
+  if (detail.isError) return <div className="stack"><PageHeader title="Book not available" /><ErrorNote error={detail.error} what="Could not load this book" /><Link className="btn" href="/books" style={{ width: "fit-content" }}>Back to books</Link></div>;
   const b = detail.data?.book;
   const body = text.data;
-  let content: React.ReactNode = <p className="muted">Loading…</p>;
-  if (body) {
+  let content: React.ReactNode = <SkeletonRows n={8} h={16} />;
+  if (text.isError) content = <ErrorNote error={text.error} what="Could not load the text" />;
+  else if (detail.isSuccess && chapters.length === 0) content = <EmptyState label="No chapters">This book has no chapters recorded yet, so there is no text to show. It may still be ingesting.</EmptyState>;
+  else if (body) {
     const hs = start !== null && end !== null ? Math.max(0, start - body.start) : -1, he = end !== null ? end - body.start : -1;
     content = hs >= 0 && hs < body.text.length ? (
-      <>{body.text.slice(0, hs)}<mark className="hl" ref={mark} data-testid="highlight">{body.text.slice(hs, he)}</mark>{body.text.slice(he)}</>
+      <>{body.text.slice(0, hs)}<mark className="hl cited" ref={mark} data-testid="highlight">{body.text.slice(hs, he)}</mark>{body.text.slice(he)}</>
     ) : body.text;
   }
 
   return (
-    <div style={{ paddingTop: 24 }}>
-      <h1>{b?.title ?? "…"}</h1>
-      <p className="muted">{b?.author}{b?.year ? `, ${b.year}` : ""}{b ? ` / PG ${b.gutenberg_id} / ${b.n_chunks} passages` : ""}</p>
+    <div className="stack">
+      <PageHeader title={b?.title ?? "Loading"} description={b ? `${b.author ?? "Unknown author"}${b.year ? `, ${b.year}` : ""} / PG ${b.gutenberg_id} / ${b.n_chunks} passages` : undefined} />
       <div className="reader">
-        <nav aria-label="Chapters">
-          <h2 style={{ fontSize: "1rem" }}>Chapters</h2>
-          <ul className="toc">
-            {chapters.map((c) => (
-              <li key={c.idx}><Link href={`/books/${id}?chapter=${c.idx}`} aria-current={chapter?.idx === c.idx ? "true" : undefined}>{c.idx + 1}. {c.title ?? "Untitled"}</Link></li>
-            ))}
-          </ul>
-        </nav>
-        <article className="text" aria-label={chapter ? `Chapter ${chapter.idx + 1}` : "Text"} data-testid="reader-text">{content}</article>
-        <aside className="card" aria-label="Margin note">
-          <h2 style={{ fontSize: "1rem" }}>Margin note</h2>
-          {start !== null ? <p className="muted" style={{ fontSize: ".9rem" }}>Highlighted passage: characters {start}-{end}.</p> : <p className="muted" style={{ fontSize: ".9rem" }}>Open a citation from an answer to see its passage highlighted.</p>}
-          <p className="muted" style={{ fontSize: ".9rem" }}>Eval questions that cite this passage: none recorded (mock).</p>
+        <Panel label="Chapters" flush>
+          <nav aria-label="Chapters">
+            <ul className="toc">
+              {chapters.map((c) => (
+                <li key={c.idx}><Link href={`/books/${id}?chapter=${c.idx}`} aria-current={chapter?.idx === c.idx ? "true" : undefined}>{c.idx + 1}. {c.title ?? "Untitled"}</Link></li>
+              ))}
+            </ul>
+          </nav>
+        </Panel>
+        <Panel label={chapter ? `Chapter ${chapter.idx + 1}` : "Text"}>
+          <article className="text" aria-label={chapter ? `Chapter ${chapter.idx + 1}` : "Text"} data-testid="reader-text">{content}</article>
+        </Panel>
+        <aside aria-label="Margin note">
+          <Panel label="Margin note">
+            {start !== null ? <p className="muted" style={{ margin: 0, fontSize: 14 }}>Highlighted passage: characters {start}-{end}.</p> : <p className="muted" style={{ margin: 0, fontSize: 14 }}>Open a citation from an answer to see its passage highlighted.</p>}
+            <p className="muted" style={{ fontSize: 14, marginBottom: 0 }}>Eval questions that cite this passage: none recorded (mock).</p>
+          </Panel>
         </aside>
       </div>
     </div>
@@ -72,5 +82,5 @@ function ReaderInner() {
 }
 
 export default function ReaderPage() {
-  return <Suspense fallback={<p className="muted">Loading…</p>}><ReaderInner /></Suspense>;
+  return <Suspense fallback={<SkeletonRows n={6} />}><ReaderInner /></Suspense>;
 }

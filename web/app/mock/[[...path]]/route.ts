@@ -12,6 +12,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   const q = req.nextUrl.searchParams;
   const num = (k: string, d: number) => (q.get(k) !== null ? Number(q.get(k)) : d);
 
+  // a "mock-empty=1" cookie serves an empty corpus, so the empty states can be seen and tested
+  const empty = req.cookies.get("mock-empty")?.value === "1";
+  if (empty && p[0] === "books" && p.length === 1) return NextResponse.json({ items: [], total: 0, offset: 0, limit: num("limit", 50) });
+  if (empty && p[0] === "galaxy") return NextResponse.json({ subjects: [], points: [] });
+  if (empty && p[0] === "eval" && p[1] === "leaderboard") return NextResponse.json({ budget: q.get("budget") ?? "4k", columns: [], rows: [] });
+  if (empty && p[0] === "eval" && p[1] === "runs" && p.length === 2) return NextResponse.json([]);
   if (p[0] === "health") return NextResponse.json({ status: "ok", mock: true });
   if (p[0] === "books" && p.length === 1) {
     const offset = num("offset", 0), limit = num("limit", 50);
