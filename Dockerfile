@@ -15,6 +15,8 @@ COPY pyproject.toml README.md ./
 COPY folio/__init__.py folio/__init__.py
 # EXTRA_PIP: optional extra pins on top of the extras above (normally empty)
 ARG EXTRA_PIP=""
+# PIP_NO_INDEX=1: install only from ./wheelhouse (no PyPI access during the build); pip reads it from the env
+ARG PIP_NO_INDEX=0
 RUN pip install --retries 10 --find-links /wheelhouse ".[ingest,eval,galaxy]" $EXTRA_PIP
 COPY folio folio
 RUN pip install --retries 10 --find-links /wheelhouse --no-deps .

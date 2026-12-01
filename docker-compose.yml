@@ -200,7 +200,7 @@ services:
       args: { NEXT_PUBLIC_API_URL: /api, NEXT_PUBLIC_MOCK: "0" }
     image: folio-web:local
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/about"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:80/about').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
       timeout: 3s
       retries: 5
