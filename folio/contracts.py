@@ -21,6 +21,7 @@ class Book(BaseModel):
     subjects: list[str] = Field(default_factory=list)
     n_tokens: int = 0
     n_chunks: int = 0
+    uploaded: bool = False             # True = a session upload (private to that session), never in the shared library
 
 
 class Chapter(BaseModel):
@@ -97,7 +98,10 @@ class RetrievalResult(BaseModel):
 
 @runtime_checkable
 class Retriever(Protocol):
-    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None) -> RetrievalResult: ...
+    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None,
+                 owner: str | None = None) -> RetrievalResult: ...
+    # owner = the session's owner key: search the shared library plus that owner's uploads. None = shared library only
+    # (evals always pass None, so uploads never reach a benchmark).
 
 
 @runtime_checkable
@@ -137,6 +141,7 @@ class CitationsEvent(BaseModel):
 class ErrorEvent(BaseModel):
     event: Literal["error"] = "error"
     message: str
+    code: str | None = None            # "rate_limited" = daily answer cap reached (retrieval events were still sent)
 
 
 AskEvent = RoutingEvent | RetrievalEvent | RerankEvent | TokenEvent | CitationsEvent | ErrorEvent
@@ -147,3 +152,46 @@ class AskRequest(BaseModel):
     book_id: int | None = None
     method: str | None = None
     budget: Budget | None = None
+    scope: Literal["all", "library", "mine"] = "all"     # all = shared library + my uploads
+
+
+# --- Session uploads (docs/plans/05_UPLOADS.md) ---
+
+UploadKind = Literal["file", "url"]
+UploadStatus = Literal["queued", "fetching", "reading", "indexing", "ready", "failed"]
+UPLOAD_BOOK_ID_BASE = 1_000_000_000    # uploaded books get ids >= this; Gutenberg ids are far below
+
+
+class Upload(BaseModel):
+    id: str                            # uuid4 hex
+    kind: UploadKind
+    source: str                        # original filename, or the URL
+    status: UploadStatus
+    error: str | None = None           # one plain sentence when status == "failed"
+    book_id: int | None = None         # set once indexed
+    title: str | None = None
+    author: str | None = None
+    bytes: int | None = None
+    created_at: str                    # ISO 8601 UTC
+    expires_at: str
+
+
+class UploadLimits(BaseModel):
+    max_bytes: int
+    max_uploads: int                   # live uploads per session
+    uploads_per_day: int
+    asks_per_day: int
+    ttl_days: int
+    accepted: list[str]                # file extensions, e.g. [".txt", ".epub", ".pdf", ".docx"]
+    links_enabled: bool                # False when FIRECRAWL_BASE_URL is unset
+
+
+class SessionInfo(BaseModel):
+    uploads: int                       # live uploads in this session
+    uploads_today: int
+    asks_left_today: int
+    limits: UploadLimits
+
+
+class UrlUploadRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2000)

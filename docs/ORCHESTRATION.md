@@ -160,3 +160,26 @@ paths and tests, write the exact commands into your progress file under
 
 Test baseline on `folio/integration` at scaffold: 2 passed. Your phase must not
 add failures.
+
+## Wave: uploads (2026-12-01)
+
+Plan: `docs/plans/05_UPLOADS.md` (wins over everything above where they disagree, for this wave only). Types: `folio/contracts.py`
+section "Session uploads", already written by the orchestrator.
+
+| Agent | Branch | Worktree | Scope |
+|---|---|---|---|
+| UPA backend | `folio/uploads-api` | `folio/wt/uploads-api` | sessions, `/session` and `/uploads` routes, owner filter in retrieval/search/ask/routing/paper fetches, URL guard, extraction, Celery upload task and purge, caps, DB migration `0003_uploads`, compose/nginx/Dockerfile/env changes, backend tests, the API section of `docs/GUIDE.md` |
+| UPW web | `folio/uploads-web` | `folio/wt/uploads-web` | `web/**` only: My uploads page, Ask scope, picker, rate-limit notice, mock API, Playwright; the page table of `docs/GUIDE.md` |
+
+Ownership for this wave: UPA owns every path outside `web/**` except the orchestrator files below; UPW owns
+`web/**`. Orchestrator only: `folio/contracts.py`, `docs/ORCHESTRATION.md`, `docs/plans/**`, `pyproject.toml` dependency lines (UPA may add `pypdf`), the wheelhouse.
+Need a contract change? Write it under "Needs from orchestrator" in `docs/progress/<agent>.md` and carry on with
+a stub; do not edit the contract.
+
+Rules: both branches start from `folio/integration` at the commit that added this section. Work only inside your
+worktree. Commit often on your own branch with plain messages and **no Co-Authored-By or any Claude attribution
+line**. Never merge, push, rebase onto another branch, or touch another worktree. Never use `--no-verify`.
+Never run `docker compose` against the live stacks (`-p folio`, `-p paperlens`) and never touch other compose
+projects (firecrawl, stock-index). No network calls in tests; no Claude calls at all (FakeRunner only).
+Before you report done: `PYTHONPATH=. ../../.venv/Scripts/python -m pytest` (run from your worktree; check `folio.__file__` points into it) and `cd web && pnpm install --offline && pnpm typecheck && pnpm test:e2e` all pass, lint is clean, and `docs/progress/<agent>.md` lists what was built, what
+was not, every deviation, and anything the orchestrator must do (dependencies, env, migration order).
