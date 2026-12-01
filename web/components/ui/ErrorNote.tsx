@@ -17,9 +17,11 @@ export function explain(message: string): { text: string; detail: string } {
   return { text: "Something went wrong. Retrying may help.", detail: message };
 }
 
-export default function ErrorNote({ error, what }: { error: unknown; what?: string }) {
+/** `plain`: the API's own `detail` sentence (already says what happened and whether retrying helps) is the headline. */
+export default function ErrorNote({ error, what, plain }: { error: unknown; what?: string; plain?: boolean }) {
   const raw = error instanceof Error ? error.message : String(error);
-  const { text, detail } = explain(raw);
+  const m = plain ? /^(\d{3})\s+(.+)$/s.exec(raw) : null;
+  const { text, detail } = m ? { text: m[2], detail: `HTTP ${m[1]}` } : explain(raw);
   return (
     <div className="err" role="alert">
       <b>{what ? `${what}. ` : ""}{text}</b>

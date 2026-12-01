@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import Chip from "@/components/ui/Chip";
 import DataTable from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
@@ -29,7 +30,7 @@ export default function BooksPage() {
             <tbody>
               {d.items.map((b) => (
                 <tr key={b.id}>
-                  <td><Link href={`/books/${b.id}`}>{b.title}</Link></td>
+                  <td><Link href={`/books/${b.id}`}>{b.title}</Link>{b.uploaded && <> <Chip>yours</Chip></>}</td>
                   <td>{b.author ?? "Unknown"}</td>
                   <td className="r">{b.year ?? ""}</td>
                   <td className="r">{b.n_chunks.toLocaleString()}</td>

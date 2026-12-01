@@ -56,7 +56,7 @@ function ReaderInner() {
 
   return (
     <div className="stack">
-      <PageHeader title={b?.title ?? "Loading"} description={b ? `${b.author ?? "Unknown author"}${b.year ? `, ${b.year}` : ""} / PG ${b.gutenberg_id} / ${b.n_chunks} passages` : undefined} />
+      <PageHeader title={b?.title ?? "Loading"} description={b ? `${b.author ?? "Unknown author"}${b.year ? `, ${b.year}` : ""} / ${b.uploaded ? "your upload" : `PG ${b.gutenberg_id}`} / ${b.n_chunks} passages` : undefined} />
       <div className="reader">
         <Panel label="Chapters" flush>
           <nav aria-label="Chapters">

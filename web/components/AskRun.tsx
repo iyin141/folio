@@ -14,9 +14,9 @@ import Sheet from "./ui/Sheet";
 type Phase = "routing" | "retrieval" | "rerank" | "composing" | "done" | "error";
 interface Trace {
   phase: Phase; books: BookHit[]; chosen: number[]; hits: Hit[]; reranked: Hit[]; text: string;
-  answer: Answer | null; evidence: Evidence[]; error: string | null;
+  answer: Answer | null; evidence: Evidence[]; error: string | null; limited: boolean;
 }
-const INIT: Trace = { phase: "routing", books: [], chosen: [], hits: [], reranked: [], text: "", answer: null, evidence: [], error: null };
+const INIT: Trace = { phase: "routing", books: [], chosen: [], hits: [], reranked: [], text: "", answer: null, evidence: [], error: null, limited: false };
 
 const initials = (t: string) => t.split(/\s+/).filter((w) => /^[A-Z]/.test(w) && w.length > 2).slice(0, 2).map((w) => w[0]).join("") || t.slice(0, 2).toUpperCase();
 const key = (h: Hit) => `${h.chunk.book_id}:${h.chunk.start_char}`;
@@ -43,7 +43,7 @@ export default function AskRun({ req, label }: { req: AskRequest; label?: string
               case "rerank": return { ...p, reranked: ev.hits, phase: "composing" };
               case "token": return { ...p, text: p.text + ev.text, phase: "composing" };
               case "citations": return { ...p, answer: ev.answer, evidence: ev.evidence, phase: "done" };
-              case "error": return { ...p, error: ev.message, phase: "error" };
+              case "error": return ev.code === "rate_limited" ? { ...p, limited: true, phase: "error" } : { ...p, error: ev.message, phase: "error" };
             }
           });
         }
@@ -86,8 +86,9 @@ export default function AskRun({ req, label }: { req: AskRequest; label?: string
       {label && <h2 style={{ margin: 0 }}>{label}</h2>}
       <div className="turn-q">{req.question}</div>
       <div role="status" aria-live="polite" className="sr-only">{`Stage: ${t.phase}`}</div>
-      <OrbStatus phase={orbPhase} done={finished} message={t.phase === "error" ? "Stopped" : finished ? "Done" : undefined} />
+      <OrbStatus phase={orbPhase} done={finished} message={t.limited ? "Answer limit reached" : t.phase === "error" ? "Stopped" : finished ? "Done" : undefined} />
       {t.error && <ErrorNote error={t.error} what="The run stopped" />}
+      {t.limited && <div className="note" role="status" data-testid="rate-limited">Daily answer limit reached for this browser. Search results are shown; answers resume tomorrow.</div>}
 
       <Panel label="1 / Routing" action={<span className="label-mono">{t.books.length ? `${t.chosen.length} of ${t.books.length} chosen` : "which books"}</span>}>
         {t.books.length === 0 && finished && !t.error ? (
@@ -102,7 +103,7 @@ export default function AskRun({ req, label }: { req: AskRequest; label?: string
                     <div className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
                       <div className="initials" aria-hidden>{initials(b.book.title)}</div>
                       <div style={{ minWidth: 0 }}>
-                        <div className="label-mono">No. {String(i + 1).padStart(2, "0")} / PG {b.book.gutenberg_id}</div>
+                        <div className="label-mono">No. {String(i + 1).padStart(2, "0")} / {b.book.uploaded ? "yours" : `PG ${b.book.gutenberg_id}`}</div>
                         <h3 style={{ margin: "2px 0" }}><Link href={`/books/${b.book.id}`}>{b.book.title}</Link></h3>
                         <div className="muted" style={{ fontSize: 13 }}>{b.book.author}</div>
                       </div>

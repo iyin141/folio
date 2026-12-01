@@ -10,6 +10,7 @@ export interface Book {
   subjects: string[];
   n_tokens: number;
   n_chunks: number;
+  uploaded: boolean;
 }
 export interface Chapter { book_id: number; idx: number; title: string | null; start_char: number; end_char: number }
 export interface Chunk {
@@ -31,10 +32,11 @@ export interface RetrievalEvent { event: "retrieval"; hits: Hit[] }
 export interface RerankEvent { event: "rerank"; hits: Hit[] }
 export interface TokenEvent { event: "token"; text: string }
 export interface CitationsEvent { event: "citations"; answer: Answer; evidence: Evidence[] }
-export interface ErrorEvent { event: "error"; message: string }
+export interface ErrorEvent { event: "error"; message: string; code: string | null }
 export type AskEvent = RoutingEvent | RetrievalEvent | RerankEvent | TokenEvent | CitationsEvent | ErrorEvent;
 
-export interface AskRequest { question: string; book_id?: number | null; method?: string | null; budget?: Budget | null }
+export type AskScope = "all" | "library" | "mine";
+export interface AskRequest { question: string; book_id?: number | null; method?: string | null; budget?: Budget | null; scope?: AskScope }
 
 // GET /books
 export interface BookList { items: Book[]; total: number; offset: number; limit: number }
@@ -79,3 +81,17 @@ export interface Leaderboard { budget: string; columns: string[]; rows: LbRow[] 
 // GET /galaxy: shape shared by folio/retrieval/galaxy_build.py and routers/galaxy.py (s = subject index, b = 0 plain / 1 NarrativeQA / 2 QuALITY)
 export interface GalaxyPoint { id: number; x: number; y: number; s: number; b: 0 | 1 | 2; t: string; a: string }
 export interface Galaxy { subjects: string[]; points: GalaxyPoint[] }
+
+// Session uploads: GET /session, /uploads, POST /uploads, /uploads/url
+export type UploadKind = "file" | "url";
+export type UploadStatus = "queued" | "fetching" | "reading" | "indexing" | "ready" | "failed";
+export interface Upload {
+  id: string; kind: UploadKind; source: string; status: UploadStatus; error: string | null; book_id: number | null;
+  title: string | null; author: string | null; bytes: number | null; created_at: string; expires_at: string;
+}
+export interface UploadLimits {
+  max_bytes: number; max_uploads: number; uploads_per_day: number; asks_per_day: number; ttl_days: number;
+  accepted: string[]; links_enabled: boolean;
+}
+export interface SessionInfo { uploads: number; uploads_today: number; asks_left_today: number; limits: UploadLimits }
+export interface UrlUploadRequest { url: string }

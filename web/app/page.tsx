@@ -1,21 +1,28 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import AskRun from "@/components/AskRun";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
 import { api } from "@/lib/api";
-import type { AskRequest, Budget } from "@/lib/types";
+import type { AskRequest, AskScope, Budget } from "@/lib/types";
 
 const METHODS = ["bm25", "dense", "hybrid", "hybrid-rerank", "two-stage", "two-stage-dos", "raptor", "oracle-book"];
+const SCOPES: [AskScope, string][] = [["all", "Both"], ["library", "Library"], ["mine", "My uploads"]];
 const EXAMPLE = "Why does Elizabeth Bennet refuse Mr. Darcy's first proposal?";
 
 export default function AskPage() {
+  return <Suspense><Ask /></Suspense>;
+}
+
+function Ask() {
   const [q, setQ] = useState("");
-  const [bookId, setBookId] = useState("");
+  const [bookId, setBookId] = useState(useSearchParams().get("book") ?? "");   // /?book=ID from My uploads
+  const [scope, setScope] = useState<AskScope>("all");
   const [method, setMethod] = useState("two-stage");
   const [method2, setMethod2] = useState("hybrid");
   const [budget, setBudget] = useState<Budget>("4k");
@@ -23,12 +30,14 @@ export default function AskPage() {
   const [runs, setRuns] = useState<{ req: AskRequest; label?: string }[]>([]);
   const books = useQuery({ queryKey: ["books"], queryFn: () => api.books(0, 500) });
   const emptyLibrary = books.isSuccess && books.data.total === 0;
+  const visible = (books.data?.items ?? []).filter((b) => scope === "all" || (scope === "mine") === b.uploaded);
+  const picked = visible.some((b) => String(b.id) === bookId) ? bookId : "";
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const question = q.trim();
     if (!question || emptyLibrary) return;
-    const base = { question, book_id: bookId ? Number(bookId) : null, budget };
+    const base = { question, book_id: picked ? Number(picked) : null, budget, scope };
     setRuns(compare ? [{ req: { ...base, method }, label: `${method} (${budget})` }, { req: { ...base, method: method2 }, label: `${method2} (${budget})` }] : [{ req: { ...base, method } }]);
   };
 
@@ -48,11 +57,19 @@ export default function AskPage() {
             <textarea id="q" className="textarea" value={q} onChange={(e) => setQ(e.target.value)} placeholder={EXAMPLE} />
           </div>
           <div className="row" style={{ alignItems: "flex-end" }}>
+            <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+              <legend className="label-mono lbl" style={{ padding: 0 }}>Search in</legend>
+              <div className="row" style={{ gap: 12 }}>
+                {SCOPES.map(([v, l]) => (
+                  <label key={v} className="check"><input type="radio" name="scope" value={v} checked={scope === v} onChange={() => setScope(v)} /> {l}</label>
+                ))}
+              </div>
+            </fieldset>
             <div>
               <label className="label-mono lbl" htmlFor="book">Limit to book</label>
-              <select id="book" className="select" value={bookId} onChange={(e) => setBookId(e.target.value)}>
-                <option value="">Whole library</option>
-                {books.data?.items.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+              <select id="book" className="select" value={picked} onChange={(e) => setBookId(e.target.value)}>
+                <option value="">{scope === "mine" ? "All my uploads" : scope === "library" ? "Whole library" : "Everything"}</option>
+                {visible.map((b) => <option key={b.id} value={b.id}>{b.uploaded ? `${b.title} (yours)` : b.title}</option>)}
               </select>
             </div>
             <details style={{ flex: 1, minWidth: 220 }}>
