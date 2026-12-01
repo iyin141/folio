@@ -6,6 +6,8 @@ import time
 
 from folio.contracts import BUDGET_TOKENS, Chunk, Hit, MethodConfig, RetrievalResult
 
+from folio.uploads.scope import owner_filter
+
 from .embed import Embedder
 from .index import COLLECTION, DENSE, SPARSE
 from .text import count_tokens
@@ -21,11 +23,13 @@ class QdrantRetriever:
         return self.client.query_points(self.collection, query=q, using=using, prefetch=prefetch, limit=limit,
                                         query_filter=flt, with_payload=True).points
 
-    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None) -> RetrievalResult:
+    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None,
+                 owner: str | None = None) -> RetrievalResult:
         from qdrant_client import models as m
         if not (method.sparse or method.dense):
             raise ValueError("MethodConfig needs sparse or dense enabled")
-        flt = m.Filter(must=[m.FieldCondition(key="book_id", match=m.MatchValue(value=book_id))]) if book_id is not None else None
+        flt = owner_filter(owner, [m.FieldCondition(key="book_id", match=m.MatchValue(value=book_id))]
+                           if book_id is not None else None)
         k, pre = method.top_k, max(method.top_k * 4, PREFETCH_MIN)
         t0 = time.perf_counter()
         T: dict[str, float] = {}

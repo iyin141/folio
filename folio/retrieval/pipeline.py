@@ -21,6 +21,7 @@ from folio.contracts import BUDGET_TOKENS, BookHit, Chunk, Hit, MethodConfig, Re
 from folio.ingest.embed import Embedder
 from folio.ingest.index import COLLECTION, DENSE, SPARSE
 from folio.ingest.text import count_tokens
+from folio.uploads.scope import owner_filter
 
 from .raptor import TreeStore, collapsed_search, node_chunk
 from .rerank import Reranker
@@ -62,10 +63,11 @@ class TwoStageRetriever:
         return other
 
     # -- passage search ---------------------------------------------------------------------------------------
-    def _passages(self, dq, sq, method: MethodConfig, book_ids: list[int] | None, k: int) -> list[Hit]:
+    def _passages(self, dq, sq, method: MethodConfig, book_ids: list[int] | None, k: int,
+                  owner: str | None = None) -> list[Hit]:
         from qdrant_client import models as m
-        flt = (m.Filter(must=[m.FieldCondition(key="book_id", match=m.MatchAny(any=book_ids))])
-               if book_ids is not None else None)
+        flt = owner_filter(owner, [m.FieldCondition(key="book_id", match=m.MatchAny(any=book_ids))]
+                           if book_ids is not None else None)
         pre = max(k * 2, 50)
         scores: dict[int, dict[str, float]] = {}
         payload: dict[int, dict] = {}
@@ -111,7 +113,8 @@ class TwoStageRetriever:
         return [h.model_copy(update={"score": s}) for s, h in sorted(fused.values(), key=lambda t: -t[0])]
 
     # -- the retriever ----------------------------------------------------------------------------------------
-    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None) -> RetrievalResult:
+    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None,
+                 owner: str | None = None) -> RetrievalResult:
         from qdrant_client import models as m
         if not (method.sparse or method.dense):
             raise ValueError("MethodConfig needs sparse or dense enabled")
@@ -137,15 +140,15 @@ class TwoStageRetriever:
         routed: list[BookHit] = []
         ids: list[int] | None = [book_id] if book_id is not None else None
         if ids:
-            routed = [BookHit(book=b, score=1.0) for b in self.router.fetch_books(ids).values()]
+            routed = [BookHit(book=b, score=1.0) for b in self.router.fetch_books(ids, owner).values()]
         elif method.two_stage:
-            votes = self._passages(dq, sq, method, None, self.vote_k)
-            routed = self.router.route(question, method.route_top_b, votes)
+            votes = self._passages(dq, sq, method, None, self.vote_k, owner)
+            routed = self.router.route(question, method.route_top_b, votes, owner=owner)
             ids = [b.book.id for b in routed]
             lap("route")
-        hits = self._passages(dq, sq, method, ids, pool)
+        hits = self._passages(dq, sq, method, ids, pool, owner)
         if ids is None:                                    # passage-only: still report the books the hits vote for
-            routed = self.router.route(question, 5, hits, use_books=False)
+            routed = self.router.route(question, 5, hits, use_books=False, owner=owner)
         lap("passages")
         if method.raptor and ids:
             hits = self._raptor(hits, dq, ids, pool)

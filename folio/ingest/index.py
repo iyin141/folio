@@ -27,6 +27,13 @@ def ensure_collection(client, dim: int = 384, name: str = COLLECTION) -> None:
         quantization_config=m.ScalarQuantization(scalar=m.ScalarQuantizationConfig(
             type=m.ScalarType.INT8, quantile=0.99, always_ram=True)))
     client.create_payload_index(name, "book_id", m.PayloadSchemaType.INTEGER)
+    ensure_owner_index(client, name)
+
+
+def ensure_owner_index(client, name: str = COLLECTION) -> None:
+    """Keyword index on `owner` (session uploads). Idempotent, so it also upgrades collections made before uploads."""
+    from qdrant_client import models as m
+    client.create_payload_index(name, "owner", m.PayloadSchemaType.KEYWORD)
 
 
 def point_id(chunk: Chunk) -> int:
@@ -45,7 +52,9 @@ def count_book(client, book_id: int, name: str = COLLECTION) -> int:
         must=[m.FieldCondition(key="book_id", match=m.MatchValue(value=book_id))]), exact=True).count
 
 
-def index_chunks(client, emb: Embedder, chunks: list[Chunk], name: str = COLLECTION, batch: int = BATCH) -> int:
+def index_chunks(client, emb: Embedder, chunks: list[Chunk], name: str = COLLECTION, batch: int = BATCH,
+                 owner: str | None = None) -> int:
+    """owner: a session upload's owner key, stored in the payload (shared-library points have no `owner`)."""
     from qdrant_client import models as m
     ensure_collection(client, emb.dim, name)
     for i in range(0, len(chunks), batch):
@@ -53,7 +62,7 @@ def index_chunks(client, emb: Embedder, chunks: list[Chunk], name: str = COLLECT
         texts = [c.text for c in part]
         dense, sparse = emb.dense(texts), emb.sparse(texts)
         client.upsert(name, points=[
-            m.PointStruct(id=point_id(c), payload=c.model_dump(),
+            m.PointStruct(id=point_id(c), payload={**c.model_dump(), **({"owner": owner} if owner else {})},
                           vector={DENSE: d, SPARSE: m.SparseVector(indices=s[0], values=s[1])})
             for c, d, s in zip(part, dense, sparse)], wait=True)
     return len(chunks)

@@ -18,6 +18,7 @@ from folio.contracts import Book, BookHit, Hit
 from folio.ingest.embed import Embedder
 from folio.ingest.index import DENSE, SPARSE
 from folio.ingest.text import TOKEN_RE
+from folio.uploads.scope import owner_filter, visible
 
 BOOKS = "books"
 BOOKS_NOLLM = "books_nollm"   # ablation index: books without LLM synopses
@@ -55,10 +56,12 @@ def ensure_books_collection(client, dim: int = 384, name: str = BOOKS) -> None:
         client.create_collection(
             name, vectors_config={DENSE: m.VectorParams(size=dim, distance=m.Distance.COSINE)},
             sparse_vectors_config={SPARSE: m.SparseVectorParams(modifier=m.Modifier.IDF)})
+        client.create_payload_index(name, "owner", m.PayloadSchemaType.KEYWORD)
 
 
 def index_books(client, emb: Embedder, items: Iterable[tuple[Book, str]], benchmark_ids: frozenset[int] = frozenset(),
-                name: str = BOOKS, batch: int = 32, kinds: dict[int, str] | None = None) -> int:
+                name: str = BOOKS, batch: int = 32, kinds: dict[int, str] | None = None,
+                owner: str | None = None) -> int:
     """items = (Book, synopsis). Point id = Book.id (= Gutenberg id), so re-indexing overwrites. Payload `benchmark` =
     "narrativeqa" | "quality" | "none" (from `kinds`; an id only in `benchmark_ids` counts as "narrativeqa")."""
     from qdrant_client import models as m
@@ -70,7 +73,8 @@ def index_books(client, emb: Embedder, items: Iterable[tuple[Book, str]], benchm
         sparse = emb.sparse([f"{b.title} {b.author or ''} {s}" for b, s in part])
         client.upsert(name, points=[
             m.PointStruct(id=b.id, payload={**b.model_dump(), "synopsis": s, "is_benchmark": b.id in benchmark_ids or b.id in (kinds or {}),
-                                        "benchmark": (kinds or {}).get(b.id) or ("narrativeqa" if b.id in benchmark_ids else "none")},
+                                        "benchmark": (kinds or {}).get(b.id) or ("narrativeqa" if b.id in benchmark_ids else "none"),
+                                        **({"owner": owner} if owner else {})},
                           vector={DENSE: d, SPARSE: m.SparseVector(indices=sp[0], values=sp[1])})
             for (b, s), d, sp in zip(part, dense, sparse)], wait=True)
         n += len(part)
@@ -95,35 +99,39 @@ class BookRouter:
     def __init__(self, client, emb: Embedder, books: str = BOOKS, vote_weight: float = 1.0):
         self.client, self.emb, self.books, self.vote_weight = client, emb, books, vote_weight
 
-    def fetch_books(self, ids: list[int]) -> dict[int, Book]:
+    def fetch_books(self, ids: list[int], owner: str | None = None) -> dict[int, Book]:
+        """Books by id. An upload the caller may not see is left out of the result (never a fallback stub)."""
         pts = self.client.retrieve(self.books, ids, with_payload=True) if ids and self.client.collection_exists(self.books) else []
+        hidden = {p.id for p in pts if not visible((p.payload or {}).get("owner"), owner)}
         got = {p.id: book_from_payload(p.payload) for p in pts}
-        return {i: got.get(i) or book_from_payload({}, i) for i in ids}
+        return {i: got.get(i) or book_from_payload({}, i) for i in ids if i not in hidden}
 
-    def _search_books(self, question: str, pool: int) -> list[int]:
+    def _search_books(self, question: str, pool: int, owner: str | None = None) -> list[int]:
         from qdrant_client import models as m
         if not self.client.collection_exists(self.books):
             return []
         dq = self.emb.dense_query(question)
         i, v = self.emb.sparse_query(question)
+        flt = owner_filter(owner)
         pts = self.client.query_points(
             self.books, limit=pool, query=m.FusionQuery(fusion=m.Fusion.RRF), with_payload=False, prefetch=[
-                m.Prefetch(query=dq, using=DENSE, limit=pool),
-                m.Prefetch(query=m.SparseVector(indices=i, values=v), using=SPARSE, limit=pool)]).points
+                m.Prefetch(query=dq, using=DENSE, limit=pool, filter=flt),
+                m.Prefetch(query=m.SparseVector(indices=i, values=v), using=SPARSE, limit=pool, filter=flt)]).points
         return [p.id for p in pts]
 
-    def route(self, question: str, top_b: int, passage_hits: Iterable[Hit] = (), use_books: bool = True) -> list[BookHit]:
+    def route(self, question: str, top_b: int, passage_hits: Iterable[Hit] = (), use_books: bool = True,
+              owner: str | None = None) -> list[BookHit]:
         """Top-B books by rank fusion of (a) hybrid search over `books` and (b) the vote of the passage hits.
         use_books=False ranks by the vote alone (how passage-only methods get a routing score)."""
         scores: dict[int, float] = defaultdict(float)
         if use_books:
-            for r, bid in enumerate(self._search_books(question, max(top_b * 4, 20))):
+            for r, bid in enumerate(self._search_books(question, max(top_b * 4, 20), owner)):
                 scores[bid] += 1.0 / (RRF_K + r + 1)
         for r, (bid, _) in enumerate(sorted(vote_scores(passage_hits).items(), key=lambda kv: -kv[1])):
             scores[bid] += self.vote_weight / (RRF_K + r + 1)
         top = sorted(scores, key=lambda b: -scores[b])[:top_b]
-        books = self.fetch_books(top)
-        return [BookHit(book=books[b], score=scores[b]) for b in top]
+        books = self.fetch_books(top, owner)
+        return [BookHit(book=books[b], score=scores[b]) for b in top if b in books]
 
 
 def build_books_index(repo, client, emb: Embedder, synopses_path=None, benchmark_ids: frozenset[int] = frozenset(),

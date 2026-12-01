@@ -6,7 +6,7 @@ about 0.3-1 MB, so 5,000 books is a few GB; Postgres compresses it (TOAST) and t
 backs it up. Same code runs on SQLite in tests."""
 from __future__ import annotations
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from folio.contracts import Book, Chapter
@@ -23,7 +23,7 @@ _FROM_DB = {v: k for k, v in _TO_DB.items()}
 
 def _book(r: BookRow) -> Book:
     return Book(id=r.id, gutenberg_id=r.gutenberg_id, title=r.title, author=r.author, year=r.year,
-                subjects=list(r.subjects or []), n_tokens=r.n_tokens, n_chunks=r.n_chunks)
+                subjects=list(r.subjects or []), n_tokens=r.n_tokens, n_chunks=r.n_chunks, uploaded=bool(r.uploaded))
 
 
 class PgBookRepo:
@@ -35,7 +35,8 @@ class PgBookRepo:
         with self.S.begin() as s:
             s.merge(BookRow(id=b.id, gutenberg_id=b.gutenberg_id, title=b.title, author=b.author, year=b.year,
                             subjects=b.subjects, n_tokens=b.n_tokens, n_chunks=b.n_chunks,
-                            ingest_status=_TO_DB.get(rec.status, "pending"), sha256=rec.sha256))
+                            ingest_status=_TO_DB.get(rec.status, "pending"), sha256=rec.sha256,
+                            owner=rec.owner, uploaded=b.uploaded))
             s.flush()
             s.execute(delete(ChapterRow).where(ChapterRow.book_id == b.id))
             s.add_all(ChapterRow(book_id=b.id, idx=c.idx, title=c.title, start_char=c.start_char, end_char=c.end_char)
@@ -52,12 +53,19 @@ class PgBookRepo:
             return BookRecord(book=_book(r), sha256=r.sha256 or "", status=_FROM_DB.get(r.ingest_status, "failed"),
                               chapters=[Chapter(book_id=c.book_id, idx=c.idx, title=c.title, start_char=c.start_char,
                                                 end_char=c.end_char) for c in chs],
-                              info=dict(t.info or {}) if t else {})
+                              info=dict(t.info or {}) if t else {}, owner=r.owner)
 
-    def list(self, offset: int = 0, limit: int = 50) -> tuple[list[Book], int]:
+    def list(self, offset: int = 0, limit: int = 50, owner: str | None = None) -> tuple[list[Book], int]:
+        vis = BookRow.owner.is_(None) if owner is None else or_(BookRow.owner.is_(None), BookRow.owner == owner)
         with self.S() as s:
-            rows = s.scalars(select(BookRow).order_by(BookRow.id).offset(offset).limit(limit)).all()
-            return [_book(r) for r in rows], s.scalar(select(func.count()).select_from(BookRow)) or 0
+            rows = s.scalars(select(BookRow).where(vis).order_by(BookRow.id).offset(offset).limit(limit)).all()
+            return [_book(r) for r in rows], s.scalar(select(func.count()).select_from(BookRow).where(vis)) or 0
+
+    def delete(self, book_id: int) -> None:
+        with self.S.begin() as s:       # explicit: SQLite (tests) does not enforce the ON DELETE CASCADE
+            s.execute(delete(BookText).where(BookText.book_id == book_id))
+            s.execute(delete(ChapterRow).where(ChapterRow.book_id == book_id))
+            s.execute(delete(BookRow).where(BookRow.id == book_id))
 
     def text(self, book_id: int) -> str | None:
         with self.S() as s:

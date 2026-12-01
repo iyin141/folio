@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -30,6 +30,8 @@ class Book(Base):
     n_chunks: Mapped[int] = mapped_column(Integer, default=0)
     ingest_status: Mapped[str] = mapped_column(String(16), default="pending")  # pending|ingested|failed
     sha256: Mapped[str | None] = mapped_column(String(64))
+    owner: Mapped[str | None] = mapped_column(String(32), index=True)   # session owner key; None = shared library
+    uploaded: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
 
 class Chapter(Base):
@@ -88,3 +90,20 @@ class BookText(Base):
     book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"), primary_key=True)
     text: Mapped[str] = mapped_column(Text)
     info: Mapped[dict] = mapped_column(Json, default=dict)   # BookRecord.info (cleaning notes)
+
+
+class Upload(Base):
+    """A session upload (plan 05). Only the owner key is stored, never the session id."""
+    __tablename__ = "uploads"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)    # uuid4 hex
+    owner: Mapped[str] = mapped_column(String(32), index=True)
+    kind: Mapped[str] = mapped_column(String(8))                     # file|url
+    source: Mapped[str] = mapped_column(Text)                        # display filename, or the URL
+    status: Mapped[str] = mapped_column(String(16), default="queued")
+    error: Mapped[str | None] = mapped_column(Text)
+    book_id: Mapped[int | None] = mapped_column(Integer)
+    title: Mapped[str | None] = mapped_column(Text)
+    author: Mapped[str | None] = mapped_column(Text)
+    bytes: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

@@ -10,6 +10,7 @@ from pydantic import TypeAdapter
 
 from folio import contracts as C
 from folio.api.routers import ask as ask_router
+from folio.uploads.caps import Counters, MemoryRedis, get_counters
 from folio.reader import ClaudeReader
 from folio.reader.claude_headless import FakeRunner
 from folio.contracts import AskEvent, Book, BookHit, Chunk, Hit, RetrievalResult
@@ -77,6 +78,7 @@ def test_real_ask_stream_matches_ts_field_names():
     app.include_router(ask_router.router)
     app.dependency_overrides[ask_router.get_retriever] = lambda: Retr()
     app.dependency_overrides[ask_router.get_reader] = lambda: reader
+    app.dependency_overrides[get_counters] = lambda: Counters(MemoryRedis())
     events = parse_sse(TestClient(app).post("/ask", json={"question": "colour?"}).text)
     assert [n for n, _ in events][:3] == ["routing", "retrieval", "rerank"]
     for n, data in events:

@@ -8,6 +8,7 @@ from folio.contracts import AskRequest, RetrievalResult
 from folio.reader import ClaudeReader
 from folio.reader.claude_headless import FakeRunner
 from folio.reader.graph import ask_events, build_evidence, build_graph
+from folio.uploads.caps import Counters, MemoryRedis, get_counters
 
 from .conftest import FakeRetriever
 
@@ -60,6 +61,7 @@ def _client(retriever, reader):
     app.include_router(ask_router.router)
     app.dependency_overrides[ask_router.get_retriever] = lambda: retriever
     app.dependency_overrides[ask_router.get_reader] = lambda: reader
+    app.dependency_overrides[get_counters] = lambda: Counters(MemoryRedis())
     return TestClient(app)
 
 

@@ -19,6 +19,16 @@ x-app-env: &app-env
   FOLIO_GALAXY_FILE: ${FOLIO_GALAXY_FILE:-/app/data/galaxy.json}
   FOLIO_READER_MODEL: ${FOLIO_READER_MODEL:-claude-haiku-5-5}
   HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+  # Session uploads (plan 05). FIRECRAWL_BASE_URL empty = link uploads off. The Firecrawl stack runs outside this
+  # project on the host; host.docker.internal reaches it (see extra_hosts below).
+  FOLIO_UPLOAD_DIR: ${FOLIO_UPLOAD_DIR:-/app/data/uploads}
+  UPLOAD_MAX_BYTES: ${UPLOAD_MAX_BYTES:-20971520}
+  UPLOADS_PER_SESSION: ${UPLOADS_PER_SESSION:-10}
+  UPLOADS_PER_DAY: ${UPLOADS_PER_DAY:-5}
+  UPLOAD_TTL_DAYS: ${UPLOAD_TTL_DAYS:-7}
+  ASKS_PER_SESSION_PER_DAY: ${ASKS_PER_SESSION_PER_DAY:-20}
+  ASKS_GLOBAL_PER_DAY: ${ASKS_GLOBAL_PER_DAY:-300}
+  FIRECRAWL_BASE_URL: ${FIRECRAWL_BASE_URL-http://host.docker.internal:3002}
 
 services:
   api:
@@ -30,6 +40,7 @@ services:
     environment:
       <<: *app-env
       CLAUDE_CONFIG_DIR: /home/folio/.claude
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - app_data:/app/data
       - ${CLAUDE_HOST_DIR:-${HOME:-.}/.claude}:/home/folio/.claude
@@ -48,9 +59,14 @@ services:
   worker:
     build: { context: ., target: worker, args: { EXTRA_PIP: "${EXTRA_PIP:-}" } }
     image: folio-worker:local
+    # Queues ingest, embed, eval and uploads. `-B` runs Celery beat inside this worker (the hourly purge of expired
+    # uploads), so keep ONE worker replica: two would each fire the schedule.
+    command: ["celery", "-A", "folio.worker", "worker", "-Q", "ingest,embed,eval,uploads", "--concurrency", "2",
+              "--loglevel", "INFO", "-B", "-s", "/tmp/celerybeat-schedule"]
     environment:
       <<: *app-env
       CLAUDE_CONFIG_DIR: /home/folio/.claude
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       # Host Claude CLI session (subscription login). Read-write: the CLI updates files under it.
       # Single-user deployment only; the mount gives the container the same credentials as the host user.
