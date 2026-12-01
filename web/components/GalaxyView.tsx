@@ -5,12 +5,10 @@ import DeckGL from "@deck.gl/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Galaxy, GalaxyPoint } from "@/lib/types";
-import { useTheme } from "./EChart";
+import { SUBJECT_COLORS, hexToRgb } from "@/lib/palette";
+import { useTheme } from "@/lib/theme";
 
-const PALETTE: [number, number, number][] = [
-  [168, 69, 15], [90, 60, 130], [47, 111, 143], [60, 140, 90], [185, 145, 40], [192, 88, 122],
-  [110, 110, 110], [210, 120, 60], [70, 90, 160], [140, 100, 60], [40, 130, 130], [150, 60, 60],
-];
+const PALETTE = SUBJECT_COLORS.map(hexToRgb);
 export const BENCH = ["", "NarrativeQA", "QuALITY"];
 
 export default function GalaxyView({ data, query, bench }: { data: Galaxy; query: string; bench: { nqa: boolean; quality: boolean } }) {

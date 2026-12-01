@@ -1,10 +1,12 @@
 # Folio web
 
-Next.js (App Router, React 19, TypeScript, `output: "standalone"`). Pages: Ask `/`, Reader `/books/[id]`,
+Next.js (App Router, React 19, TypeScript, `output: "standalone"`). Pages: Ask `/`, Books `/books`, Reader `/books/[id]`,
 Galaxy `/galaxy`, Leaderboard `/eval`, About `/about`. Owner: U1. Plan: `docs/plans/04_FOLIO_BOOKS_RAG_UI.md`.
 
 Stack: TanStack Query and Table, Apache ECharts, deck.gl, thinking-orbs, plain components on CSS variables
-(light and dark tokens in `app/globals.css`). Astryx is not used (see `docs/progress/U1-ui.md`).
+(Control Room v2 design system, spec in `docs/CONTROL_ROOM_UI.md`; dark default, light via a class on `<html>`,
+tokens in `app/globals.css`, shared components in `components/ui/`). Fonts: Barlow Condensed is vendored in
+`public/fonts` (SIL OFL); Inter and DM Mono are used when installed and fall back to system stacks. Astryx is not used (see `docs/progress/U1-ui.md`).
 
 ## Run against the mock (no backend)
 
@@ -17,7 +19,7 @@ NEXT_PUBLIC_MOCK=1 pnpm dev          # http://localhost:3010   (PowerShell: $env
 `NEXT_PUBLIC_MOCK=1` points the client at `/mock/*`, a Next route handler (`app/mock/[[...path]]/route.ts`) that serves
 `/ask` (SSE in the contract order: routing, retrieval, rerank, token*, citations), `/books`, `/books/{id}`,
 `/books/{id}/passage`, `/search`, `/galaxy` (5,000 synthetic points), `/eval/runs`, `/eval/runs/{id}` and
-`/eval/leaderboard`. Data is deterministic and synthetic (`lib/mock/data.ts`). A "mock data" badge shows in the header.
+`/eval/leaderboard`. Data is deterministic and synthetic (`lib/mock/data.ts`). A "mock data" badge shows in the sidebar foot. A cookie `mock-empty=1` makes the mock serve an empty corpus (to see the empty states).
 
 ## Run against the real API
 
@@ -38,7 +40,9 @@ Endpoints the real backend does not have yet (the UI proposes their shape in `li
 pnpm exec playwright install chromium       # once
 pnpm test:e2e                                # builds with the mock on, serves on :3010, runs e2e/, writes screenshots/
 pnpm typecheck
+SHOTS=1 PW_CHANNEL=chrome pnpm test:e2e screens.spec.ts   # review screenshots, dark and light, 1280 and 375
 ```
+`PW_CHANNEL=chrome` uses the installed Chrome when Playwright's own browser download is unreachable.
 
 ## Docker
 
