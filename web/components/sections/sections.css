@@ -1,0 +1,25 @@
+/* Section blocks (About). Flat fills and tokens; no gradients. */
+.article { display: grid; gap: clamp(32px, 6vw, 64px); max-width: 1000px; margin-inline: auto; }
+.sec { display: grid; gap: 20px; min-width: 0; }
+.sec-hero { gap: 12px; padding-block: clamp(8px, 3vw, 32px); border-bottom: 1px solid var(--border); padding-bottom: clamp(24px, 4vw, 40px); }
+.sec-hero h1 { margin: 0; font-size: clamp(2.75rem, 7vw, 4.5rem); line-height: 1; }
+.sec-hero p { margin: 0; max-width: 60ch; color: var(--ink-2); font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.6; }
+.sec-hero .row { margin-top: 8px; }
+.sec-head h2 { margin: 0 0 6px; font-size: clamp(1.75rem, 4vw, 2.25rem); }
+.sec-head p { margin: 0; max-width: 62ch; color: var(--ink-2); }
+
+.sec-features { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.sec-features li { padding: 16px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+.sec-features h3 { margin: 6px 0 6px; font-size: 1.35rem; }
+.sec-features p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+.sec-num { font: 12px var(--f-mono); letter-spacing: .08em; color: var(--ink-2); }
+
+.sec-faq { border-top: 1px solid var(--border); }
+.sec-faq details { border-bottom: 1px solid var(--border); padding-block: 4px; }
+.sec-faq summary { font: 600 1.15rem var(--f-display); letter-spacing: .01em; color: var(--ink); }
+.sec-faq .prose { padding-bottom: 12px; color: var(--ink-2); }
+.sec-faq .prose p { margin: 0; }
+
+.sec-links { margin: 0; padding: 0; list-style: none; display: grid; border-top: 1px solid var(--border); }
+.sec-links li { padding: 10px 0; border-bottom: 1px solid var(--border); color: var(--ink-2); }
+.sec .diagram-ph { border: 1px dashed var(--border-em); border-radius: 4px; min-height: 240px; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--ink-2); }

@@ -245,9 +245,10 @@ export function leaderboard(budget = "4k"): Leaderboard {
 }
 
 // ---- galaxy ----
-let galaxyCache: Galaxy | null = null;
+const galaxyCache = new Map<number, Galaxy>();   // keyed by size: the route takes ?n= or a mock-galaxy-n cookie
 export function galaxy(n = 5000): Galaxy {
-  if (galaxyCache) return galaxyCache;
+  const hit = galaxyCache.get(n);
+  if (hit) return hit;
   const r = rng(42);
   const centres = SUBJECTS.map((_, i) => [Math.cos((i / SUBJECTS.length) * 6.283) * 7 + gauss(r) * 0.8, Math.sin((i / SUBJECTS.length) * 6.283) * 7 + gauss(r) * 0.8]);
   const points: GalaxyPoint[] = [];
@@ -259,6 +260,7 @@ export function galaxy(n = 5000): Galaxy {
     const bench = (real ? (i % 2 ? 1 : 2) : r() < 0.07 ? (r() < 0.7 ? 1 : 2) : 0) as 0 | 1 | 2;
     points.push({ id, x: +(centres[s][0] + gauss(r) * 1.6).toFixed(3), y: +(centres[s][1] + gauss(r) * 1.6).toFixed(3), s, b: bench, t: b.title, a: b.author ?? "" });
   }
-  galaxyCache = { subjects: SUBJECTS, points };
-  return galaxyCache;
+  const g = { subjects: SUBJECTS, points };
+  galaxyCache.set(n, g);
+  return g;
 }
