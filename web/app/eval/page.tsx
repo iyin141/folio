@@ -9,10 +9,12 @@ import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
+import Sheet from "@/components/ui/Sheet";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import Stat from "@/components/ui/Stat";
 import { api } from "@/lib/api";
 import type { LbCell, LbRow, QResult } from "@/lib/types";
+import "./eval.css";
 
 const fmt = (title: string, c: LbCell | null | undefined) => {
   if (!c) return "n/a";
@@ -22,6 +24,7 @@ const fmt = (title: string, c: LbCell | null | undefined) => {
 };
 const q = (a: number[], p: number) => { const s = [...a].sort((x, y) => x - y); const i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
 const LABELS = ["wrong book", "right book, wrong passage", "reader error"];
+const lowerIsBetter = (c: string) => c.includes("latency") || c.startsWith("$");
 
 export default function Leaderboard() {
   const [budget, setBudget] = useState("4k");
@@ -85,10 +88,12 @@ export default function Leaderboard() {
   // failure explorer
   const [fMethod, setFMethod] = useState("two-stage-dos");
   const [label, setLabel] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<QResult | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const runId = rows.find((r) => r.method === fMethod)?.runs.narrativeqa;
   const fails = useQuery({ queryKey: ["fails", runId, label], queryFn: () => api.run(runId!, 0, 200, label || undefined), enabled: !!runId });
   const failRows = (fails.data?.results ?? []).filter((r) => (label ? true : r.label !== null));
+  const closeTrace = useCallback(() => setOpen(null), []);
 
   const header = <PageHeader title="Leaderboard" description="Methods are compared at equal token budgets. Cells show the mean and a 95% bootstrap interval. Cost is the CLI's equivalent cost, not a bill. Recall is a proxy: a reference answer appears in the retrieved text." />;
   if (lb.isError) return <div className="stack">{header}<ErrorNote error={lb.error} what="The leaderboard did not load" /></div>;
@@ -103,34 +108,41 @@ export default function Leaderboard() {
     );
   }
 
+  const bestCost = best?.cells["$ per 1k questions (equiv.)"];
   return (
     <div className="stack">
       {header}
       <div className="row">
         <div><label className="label-mono lbl" htmlFor="lb-budget">Token budget</label>
           <select id="lb-budget" className="select" value={budget} onChange={(e) => setBudget(e.target.value)}>{["2k", "4k", "8k"].map((b) => <option key={b}>{b}</option>)}</select></div>
+        <div className="only-m"><label className="label-mono lbl" htmlFor="lb-sort">Sort methods by</label>
+          <select id="lb-sort" className="select" value={sorting[0]?.id ?? ""} onChange={(e) => setSorting(e.target.value ? [{ id: e.target.value, desc: !lowerIsBetter(e.target.value) && e.target.value !== "method" }] : [])}>
+            <option value="">Default order</option><option value="method">Method</option>{cols.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
         {budget !== "4k" && <span className="muted">Reader metrics exist at 4k only; other budgets are retrieval-only in the real data.</span>}
       </div>
 
-      <div className="stats" data-testid="headline" style={{ marginTop: 0 }}>
+      <div className="lb-headline" data-testid="headline">
         <Stat label="Book routing @5" value={best?.cells["Book routing @5"] ? best.cells["Book routing @5"]!.mean.toFixed(3) : "n/a"} caption={best ? `best non-oracle method: ${best.method}` : ""} />
         <Stat label={`Answer F1 at ${budget}`} value={best ? f1(best).toFixed(3) : "n/a"} caption={best ? `${best.method}, NarrativeQA` : ""} />
         <Stat label="Oracle gap" value={best && oracle ? `+${(f1(oracle) - f1(best)).toFixed(3)}` : "n/a"} caption="F1 left on the table by retrieval" />
+        <Stat label="Cost per 1k questions" value={bestCost ? `$${bestCost.mean.toFixed(2)}` : "n/a"} caption="equivalent cost, best method" />
       </div>
 
       <Panel label="All methods" flush action={<span className="label-mono">click a header to sort</span>}>
-        <DataTable caption={`Methods by metric at the ${budget} budget. Column headers sort.`} sticky testId="lb-table">
-          <thead>{table.getHeaderGroups().map((hg) => (
-            <tr key={hg.id}>{hg.headers.map((h, i) => {
-              const s = h.column.getIsSorted();
-              return <th key={h.id} scope="col" className={i ? "r" : undefined} aria-sort={s === "asc" ? "ascending" : s === "desc" ? "descending" : "none"}>
-                <button onClick={h.column.getToggleSortingHandler()}>{flexRender(h.column.columnDef.header, h.getContext())}{s === "asc" ? " ▲" : s === "desc" ? " ▼" : ""}</button></th>;
-            })}</tr>))}
-          </thead>
-          <tbody>{table.getRowModel().rows.map((r) => (
-            <tr key={r.id} data-method={r.original.method}>{r.getVisibleCells().map((c, i) => <td key={c.id} className={i ? "r" : undefined}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>)}</tr>))}
-          </tbody>
-        </DataTable>
+        <div className="cards-m">
+          <DataTable caption={`Methods by metric at the ${budget} budget. Column headers sort.`} sticky testId="lb-table">
+            <thead>{table.getHeaderGroups().map((hg) => (
+              <tr key={hg.id}>{hg.headers.map((h, i) => {
+                const s = h.column.getIsSorted();
+                return <th key={h.id} scope="col" className={i ? "r" : undefined} aria-sort={s === "asc" ? "ascending" : s === "desc" ? "descending" : "none"}>
+                  <button onClick={h.column.getToggleSortingHandler()}>{flexRender(h.column.columnDef.header, h.getContext())}{s === "asc" ? " ▲" : s === "desc" ? " ▼" : ""}</button></th>;
+              })}</tr>))}
+            </thead>
+            <tbody>{table.getRowModel().rows.map((r) => (
+              <tr key={r.id} data-method={r.original.method}>{r.getVisibleCells().map((c, i) => <td key={c.id} className={i ? "r" : "m-title"} data-label={i ? String(c.column.columnDef.header) : undefined}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>)}</tr>))}
+            </tbody>
+          </DataTable>
+        </div>
       </Panel>
 
       <div className="grid cols-auto">
@@ -152,34 +164,53 @@ export default function Leaderboard() {
         </div>
         {fails.isError && <div style={{ padding: 16 }}><ErrorNote error={fails.error} what="The failures did not load" /></div>}
         {fails.isSuccess && failRows.length === 0 && <div style={{ padding: 16 }}><EmptyState label="No failures">No failed questions match this method and failure type.</EmptyState></div>}
-        <DataTable caption="Failed questions" testId="fail-table">
-          <thead><tr><th scope="col">Question</th><th scope="col">Failure</th><th scope="col" className="r">F1</th><th scope="col">Trace</th></tr></thead>
-          <tbody>{failRows.map((r) => <FailRow key={r.qid} r={r} open={open === r.qid} toggle={() => setOpen(open === r.qid ? null : r.qid)} />)}</tbody>
-        </DataTable>
+        <div className="cards-m">
+          <DataTable caption="Failed questions" testId="fail-table">
+            <thead><tr><th scope="col">Question</th><th scope="col">Failure</th><th scope="col" className="r">F1</th><th scope="col">Trace</th></tr></thead>
+            <tbody>{failRows.slice(0, showAll ? undefined : 25).map((r) => (
+              <tr key={r.qid} data-label={r.label}>
+                <td className="wrap m-title">{r.question}</td><td data-label="Failure"><span className="tag">{r.label}</span></td><td className="r" data-label="F1">{r.f1?.toFixed(2) ?? "n/a"}</td>
+                <td><button className="btn sm" onClick={() => setOpen(r)}>Open<span className="sr-only"> trace for {r.qid}</span></button></td>
+              </tr>))}
+            </tbody>
+          </DataTable>
+        </div>
+        {!showAll && failRows.length > 25 && <div style={{ padding: 16 }}><button className="btn" onClick={() => setShowAll(true)}>Show all {failRows.length} questions</button></div>}
       </Panel>
+
+      <Sheet open={!!open} onClose={closeTrace} title={open ? `Trace for ${open.qid}` : "Trace"}>
+        {open && <Trace r={open} method={fMethod} />}
+      </Sheet>
     </div>
   );
 }
 
-function FailRow({ r, open, toggle }: { r: QResult; open: boolean; toggle: () => void }) {
+/** The path one failed question took, step by step, from the run's saved result. */
+function Trace({ r, method }: { r: QResult; method: string }) {
+  const yes = (b: boolean | null) => (b === null ? "n/a" : b ? "yes" : "no");
   return (
-    <>
-      <tr data-label={r.label}>
-        <td className="wrap">{r.question}</td><td><span className="tag">{r.label}</span></td><td className="r">{r.f1?.toFixed(2) ?? "n/a"}</td>
-        <td><button className="btn sm" aria-expanded={open} onClick={toggle}>{open ? "Hide" : "Open"}<span className="sr-only"> trace for {r.qid}</span></button></td>
-      </tr>
-      {open && (
-        <tr data-testid="trace"><td colSpan={4} className="wrap" style={{ background: "var(--muted-fill)" }}>
+    <div className="trace" data-testid="trace">
+      <p style={{ marginTop: 0 }}>{r.question}</p>
+      <p><span className="tag">{r.label}</span> <span className="muted">{method}</span></p>
+      <ol className="trace-steps">
+        <li><h3>1. Route to books</h3>
           <dl className="dl">
             <dt className="label-mono">Gold book</dt><dd>PG {r.gold_gutenberg_id}</dd>
-            <dt className="label-mono">Routed books</dt><dd>{r.routed_gids.map((g) => `PG ${g}`).join(", ")} (route@1 {String(r.route_at1)}, route@5 {String(r.route_at5)})</dd>
-            <dt className="label-mono">Gold text retrieved</dt><dd>{String(r.recall)}</dd>
-            <dt className="label-mono">Answer</dt><dd>{r.answer}</dd>
+            <dt className="label-mono">Routed books</dt><dd>{r.routed_gids.map((g) => `PG ${g}`).join(", ")}</dd>
+            <dt className="label-mono">Gold in top 1 / top 5</dt><dd>{yes(r.route_at1)} / {yes(r.route_at5)}</dd>
+          </dl></li>
+        <li><h3>2. Retrieve passages</h3>
+          <dl className="dl">
+            <dt className="label-mono">Gold text retrieved</dt><dd>{yes(r.recall)}</dd>
             <dt className="label-mono">Evidence</dt><dd>{r.evidence_ids.join(", ")}</dd>
+          </dl></li>
+        <li><h3>3. Read and answer</h3>
+          <dl className="dl">
+            <dt className="label-mono">Answer</dt><dd>{r.answer}</dd>
+            <dt className="label-mono">F1</dt><dd>{r.f1?.toFixed(2) ?? "n/a"}</dd>
             <dt className="label-mono">Cost</dt><dd>{r.latency_ms.toFixed(0)} ms, {r.tokens_in} in / {r.tokens_out} out, ${r.cost_usd_equiv.toFixed(4)} equiv.</dd>
-          </dl>
-        </td></tr>
-      )}
-    </>
+          </dl></li>
+      </ol>
+    </div>
   );
 }

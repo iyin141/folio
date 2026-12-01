@@ -1,0 +1,21 @@
+/* Leaderboard: headline cards, and tables that become stacked cards under 640 px. */
+.lb-headline { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.only-m { display: none; }
+.trace-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.trace-steps li { padding: 12px 14px; border: 1px solid var(--border); border-radius: 4px; background: var(--muted-fill); }
+.trace-steps h3 { margin: 0 0 8px; font-size: 1.1rem; }
+
+@media (max-width: 640px) {
+  .only-m { display: block; }
+  .cards-m .scroll { overflow: visible; }
+  .cards-m table, .cards-m tbody, .cards-m tr, .cards-m td { display: block; width: 100%; }
+  .cards-m thead { display: none; }
+  .cards-m tr { padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+  .cards-m tbody { padding: 12px; }
+  .cards-m td { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 4px 0; border: 0; white-space: normal; text-align: right; min-width: 0; }
+  .cards-m td[data-label]::before { content: attr(data-label); color: var(--ink-2); font: 10px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; text-align: left; flex: none; max-width: 55%; }
+  .cards-m td.m-title { display: block; text-align: left; font-weight: 700; padding-bottom: 6px; min-width: 0; }
+  .cards-m .table.sticky td:first-child { position: static; box-shadow: none; background: transparent; }
+  .cards-m .table tr:hover td { background: transparent; }
+  .cards-m td:last-child .btn { margin-left: auto; }
+}

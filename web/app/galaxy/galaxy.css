@@ -1,0 +1,40 @@
+/* Galaxy: a full-bleed canvas with floating cards (search, options, legend). Flat fills, tokens only. */
+.gx { --pad: clamp(1rem, 3vw, 2rem); position: relative; margin: calc(-1 * var(--pad)); height: max(560px, calc(100dvh - 44px)); background: var(--surface); overflow: hidden; }
+.gx-canvas { position: absolute; inset: 0; background: var(--surface); }
+.gx-canvas canvas { outline: none; }
+.gx-tip { position: absolute; pointer-events: none; background: var(--popover); color: var(--ink); border: 1px solid var(--border-em); padding: 6px 10px; border-radius: 4px; font-size: 13px; z-index: 4; }
+
+.gx-card { position: absolute; z-index: 3; display: grid; gap: 8px; padding: 12px 14px; background: var(--popover); border: 1px solid var(--border-em); border-radius: 6px; }
+.gx-card h1 { margin: 0; font-size: 1.75rem; }
+.gx-card p { margin: 0; font-size: 13px; }
+.gx-search { top: 12px; left: 12px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; }
+.gx-count { font-size: 12px; }
+.gx-results { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--border); }
+.gx-results li > button, .gx-results li > a { all: unset; box-sizing: border-box; display: grid; width: 100%; padding: 6px 4px; cursor: pointer; border-bottom: 1px solid var(--border); font-size: 13px; }
+.gx-results li > button:hover, .gx-results li > a:hover { background: var(--hover); }
+.gx-results li > button[aria-pressed="true"] { border-inline-start: 3px solid var(--ink); padding-inline-start: 8px; background: var(--hover); }
+.gx-results :is(button, a):focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.gx-results span { color: var(--ink-2); font-size: 12px; }
+.gx-more { padding: 6px 4px; font-size: 12px; }
+
+.gx-controls { top: 12px; right: 12px; justify-items: start; }
+.gx-controls[hidden] { display: none; }
+.gx-seg { display: inline-flex; border: 1px solid var(--border-em); border-radius: 6px; overflow: hidden; }
+.gx-seg button { min-height: 32px; min-width: 48px; border: 0; background: transparent; color: var(--ink-2); font: 12px var(--f-mono); letter-spacing: .08em; cursor: pointer; }
+.gx-seg button + button { border-inline-start: 1px solid var(--border-em); }
+.gx-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+.gx-legend { left: 12px; bottom: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 2px 6px; width: fit-content; max-width: calc(100% - 24px); }
+.gx-legend button { display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 12px; cursor: pointer; }
+.gx-legend button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.gx-legend button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+.gx-legend button:disabled { cursor: default; }
+.gx-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+/* phone, reduced motion, no WebGL: normal page flow with the flat picture */
+.gx:has(.gx-fallback) { height: auto; margin: 0; background: transparent; overflow: visible; }
+.gx-fallback { display: grid; gap: 12px; }
+.gx-fallback .gx-card, .gx:has(.gx-fallback) .gx-card { position: static; width: auto; max-height: none; }
+.gx-static { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 4px; }
+.gx:has(.gx-fallback) .gx-legend { width: auto; max-width: none; margin-top: 12px; }
+@media (max-width: 640px) { .gx { height: auto; } }

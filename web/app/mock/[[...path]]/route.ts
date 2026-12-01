@@ -46,7 +46,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     const a = buildAsk(query, q.get("book_id") ? Number(q.get("book_id")) : null, q.get("method"), null);
     return NextResponse.json({ query, method: q.get("method") ?? "hybrid", k: num("k", 10), book_id: null, routed_books: a.routing.books, hits: a.reranked.length ? a.reranked : a.retrieval, timings_ms: { routing: 41, retrieval: 118 } });
   }
-  if (p[0] === "galaxy") return NextResponse.json(galaxy());
+  if (p[0] === "galaxy") return NextResponse.json(galaxy(Math.min(20000, Math.max(30, Number(q.get("n") ?? req.cookies.get("mock-galaxy-n")?.value) || 5000))));
   if (p[0] === "eval" && p[1] === "leaderboard") return NextResponse.json(leaderboard(q.get("budget") ?? "4k"));
   if (p[0] === "eval" && p[1] === "runs" && p.length === 2) return NextResponse.json(runList());
   if (p[0] === "eval" && p[1] === "runs" && p.length === 3) {
