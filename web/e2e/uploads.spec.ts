@@ -36,7 +36,7 @@ test("upload a file and a link: statuses reach Ready, open, ask, delete", async 
 
   // it is on the Books page as "yours"
   await page.goto("/books");
-  await expect(page.getByTestId("books-table").locator("tr", { hasText: "My Notes" })).toContainText("yours");
+  await expect(page.getByTestId("books-grid").locator("[data-title]", { hasText: "My Notes" })).toContainText("yours");
 
   // Open reads it; Ask pre-selects it
   await page.goto("/uploads");

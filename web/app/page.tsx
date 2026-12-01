@@ -1,9 +1,11 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import AskRun from "@/components/AskRun";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
 import PageHeader from "@/components/ui/PageHeader";
@@ -11,34 +13,67 @@ import Panel from "@/components/ui/Panel";
 import { api } from "@/lib/api";
 import type { AskRequest, AskScope, Budget } from "@/lib/types";
 
+const SoftDots = dynamic(() => import("@/components/effects/SoftDots"), { ssr: false });   // lazy; draws nothing on phones or under reduced motion
+
 const METHODS = ["bm25", "dense", "hybrid", "hybrid-rerank", "two-stage", "two-stage-dos", "raptor", "oracle-book"];
 const SCOPES: [AskScope, string][] = [["all", "Both"], ["library", "Library"], ["mine", "My uploads"]];
-const EXAMPLE = "Why does Elizabeth Bennet refuse Mr. Darcy's first proposal?";
+const EXAMPLES = [
+  "Why does Elizabeth Bennet refuse Mr. Darcy's first proposal?",
+  "What does Ahab want from the white whale?",
+  "How does Victor Frankenstein react when the creature first opens its eyes?",
+];
+const EXAMPLE = EXAMPLES[0];
+const PREFS = "folio-ask-prefs";   // the persistent "limit to book" pick and scope
+const asBudget = (v: string | null): Budget => (v === "2k" || v === "8k" ? v : "4k");
+const asScope = (v: string | null): AskScope => (v === "library" || v === "mine" ? v : "all");
 
 export default function AskPage() {
   return <Suspense><Ask /></Suspense>;
 }
 
 function Ask() {
-  const [q, setQ] = useState("");
-  const [bookId, setBookId] = useState(useSearchParams().get("book") ?? "");   // /?book=ID from My uploads
-  const [scope, setScope] = useState<AskScope>("all");
-  const [method, setMethod] = useState("two-stage");
-  const [method2, setMethod2] = useState("hybrid");
-  const [budget, setBudget] = useState<Budget>("4k");
-  const [compare, setCompare] = useState(false);
-  const [runs, setRuns] = useState<{ req: AskRequest; label?: string }[]>([]);
+  const sp = useSearchParams();   // shareable: /?q=&book=&scope=&method=&cmp=&budget=
+  const [q, setQ] = useState(sp.get("q") ?? "");
+  const [bookId, setBookId] = useState(sp.get("book") ?? "");   // /?book=ID from My uploads
+  const [scope, setScope] = useState<AskScope>(asScope(sp.get("scope")));
+  const [method, setMethod] = useState(sp.get("method") ?? "two-stage");
+  const [method2, setMethod2] = useState(sp.get("cmp") ?? "");   // "" = no comparison
+  const [budget, setBudget] = useState<Budget>(asBudget(sp.get("budget")));
+  const [shared, setShared] = useState<"" | "ok" | "fail">("");
   const books = useQuery({ queryKey: ["books"], queryFn: () => api.books(0, 500) });
   const emptyLibrary = books.isSuccess && books.data.total === 0;
   const visible = (books.data?.items ?? []).filter((b) => scope === "all" || (scope === "mine") === b.uploaded);
   const picked = visible.some((b) => String(b.id) === bookId) ? bookId : "";
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const question = q.trim();
+  const mk = (question: string, m: string): AskRequest => {
+    const b = picked || (books.data ? "" : bookId);   // before the list loads, trust the link
+    return { question, book_id: b ? Number(b) : null, budget, scope, method: m };
+  };
+  const plan = (question: string) => (method2 && method2 !== method
+    ? [{ req: mk(question, method), label: `${method} (${budget})` as string | undefined }, { req: mk(question, method2), label: `${method2} (${budget})` }]
+    : [{ req: mk(question, method), label: undefined as string | undefined }]);
+  // a shared link (?q=...) runs on load
+  const [runs, setRuns] = useState<{ req: AskRequest; label?: string }[]>(() => (sp.get("q") ? plan(sp.get("q")!) : []));
+
+  // remember the book pick and scope (a link's own values win)
+  useEffect(() => {
+    if (sp.get("book") || sp.get("scope")) return;
+    try { const p = JSON.parse(localStorage.getItem(PREFS) ?? "{}"); if (p.scope) setScope(asScope(p.scope)); if (p.book) setBookId(String(p.book)); } catch { /* no storage */ }
+  }, [sp]);
+  useEffect(() => { try { localStorage.setItem(PREFS, JSON.stringify({ book: picked || bookId, scope })); } catch { /* no storage */ } }, [picked, bookId, scope]);
+
+  const run = (text: string) => {
+    const question = text.trim();
     if (!question || emptyLibrary) return;
-    const base = { question, book_id: picked ? Number(picked) : null, budget, scope };
-    setRuns(compare ? [{ req: { ...base, method }, label: `${method} (${budget})` }, { req: { ...base, method: method2 }, label: `${method2} (${budget})` }] : [{ req: { ...base, method } }]);
+    setRuns(plan(question));
+    const u = new URLSearchParams({ q: question, scope, method, budget });
+    if (picked) u.set("book", picked);
+    if (method2 && method2 !== method) u.set("cmp", method2);
+    history.replaceState(null, "", `/?${u}`);
+  };
+  const share = async () => {
+    try { await navigator.clipboard.writeText(location.href); setShared("ok"); } catch { setShared("fail"); }
+    setTimeout(() => setShared(""), 2500);
   };
 
   return (
@@ -46,17 +81,17 @@ function Ask() {
       <PageHeader title="Ask a library" description="Folio routes your question to the right books, pulls the passages, and shows every step, so you can check the answer against the page it came from." />
       {books.isError && <ErrorNote error={books.error} what="The book list did not load" />}
       {emptyLibrary && (
-        <EmptyState label="The library is empty" action={<Link href="/about" className="btn sm">How books get added</Link>}>
+        <EmptyState label="The library is empty" action={<Button sm href="/about">How books get added</Button>}>
           No books have been ingested yet, so there is nothing to ask. Once the ingest pipeline has run, questions will route to the books it holds.
         </EmptyState>
       )}
       <Panel label="Your question">
-        <form className="stack" onSubmit={submit} aria-label="Ask a question">
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); run(q); }} aria-label="Ask a question">
           <div>
             <label className="label-mono lbl" htmlFor="q">Question</label>
             <textarea id="q" className="textarea" value={q} onChange={(e) => setQ(e.target.value)} placeholder={EXAMPLE} />
           </div>
-          <div className="row" style={{ alignItems: "flex-end" }}>
+          <div className="row ask-controls">
             <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
               <legend className="label-mono lbl" style={{ padding: 0 }}>Search in</legend>
               <div className="row" style={{ gap: 12 }}>
@@ -72,33 +107,47 @@ function Ask() {
                 {visible.map((b) => <option key={b.id} value={b.id}>{b.uploaded ? `${b.title} (yours)` : b.title}</option>)}
               </select>
             </div>
-            <details style={{ flex: 1, minWidth: 220 }}>
-              <summary>Advanced: method and budget</summary>
-              <div className="row" style={{ alignItems: "flex-end", marginTop: 8 }}>
-                <div>
-                  <label className="label-mono lbl" htmlFor="method">Method</label>
-                  <select id="method" className="select" value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</select>
-                </div>
-                <div>
-                  <label className="label-mono lbl" htmlFor="budget">Token budget</label>
-                  <select id="budget" className="select" value={budget} onChange={(e) => setBudget(e.target.value as Budget)}>{["2k", "4k", "8k"].map((m) => <option key={m}>{m}</option>)}</select>
-                </div>
-                <label className="check"><input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} /> Compare with</label>
-                <div>
-                  <label className="label-mono lbl" htmlFor="method2">Second method</label>
-                  <select id="method2" className="select" value={method2} disabled={!compare} onChange={(e) => setMethod2(e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</select>
-                </div>
-              </div>
-            </details>
-            <button className="btn" type="button" onClick={() => setQ(EXAMPLE)}>Use an example</button>
-            <button className="btn primary" type="submit" disabled={!q.trim() || emptyLibrary}>Ask</button>
+            <div>
+              <label className="label-mono lbl" htmlFor="method">Method</label>
+              <select id="method" className="select" value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</select>
+            </div>
+            <div>
+              <label className="label-mono lbl" htmlFor="method2">Compare with</label>
+              <select id="method2" className="select" value={method2} onChange={(e) => setMethod2(e.target.value)}>
+                <option value="">Nothing (one answer)</option>
+                {METHODS.filter((m) => m !== method).map((m) => <option key={m}>{m}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="label-mono lbl" htmlFor="budget">Token budget</label>
+              <select id="budget" className="select" value={budget} onChange={(e) => setBudget(e.target.value as Budget)}>{["2k", "4k", "8k"].map((m) => <option key={m}>{m}</option>)}</select>
+            </div>
+          </div>
+          <div className="row">
+            <Button variant="ghost" onClick={() => setQ(EXAMPLE)}>Use an example</Button>
+            <Button variant="primary" type="submit" disabled={!q.trim() || emptyLibrary}>Ask</Button>
+            {runs.length > 0 && <Button variant="ghost" onClick={share} data-testid="copy-link">{shared === "ok" ? "Link copied" : shared === "fail" ? "Copy failed" : "Copy link to this question"}</Button>}
           </div>
         </form>
       </Panel>
 
+      {runs.length === 0 && !emptyLibrary && (
+        <section className="hero-empty" aria-label="Example questions" data-testid="examples">
+          <SoftDots />
+          <div className="stack hero-in">
+            <span className="label-mono">Try a question</span>
+            <div className="grid">
+              {EXAMPLES.map((ex) => (
+                <Card key={ex}><p style={{ margin: "0 0 12px" }}>{ex}</p><Button sm onClick={() => { setQ(ex); run(ex); }}>Ask this</Button></Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {runs.length > 0 && (
         <div className={`cmp${runs.length > 1 ? " two" : ""}`}>
-          {runs.map((r, i) => <AskRun key={`${i}-${r.label}-${r.req.question}`} req={r.req} label={r.label} />)}
+          {runs.map((r, i) => <AskRun key={`${i}-${r.label}-${r.req.question}-${r.req.method}-${r.req.book_id}`} req={r.req} label={r.label} />)}
         </div>
       )}
     </div>

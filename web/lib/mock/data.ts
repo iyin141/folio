@@ -154,7 +154,17 @@ export function buildAsk(q: string, bookId?: number | null, method?: string | nu
     `A later scene returns to it, where ${lc(first(used[1].chunk.text))} [E2]. ` +
     `The third passage adds that ${lc(first(used[2].chunk.text))} [E3]. ` +
     `(Mock answer built from synthetic placeholder text.)`;
-  const answer: Answer = { answer: answerText, type: "answer", evidence_ids: evidence.map((e) => e.id), confidence: 0.82, choice: null, tokens_in: 2840, tokens_out: 96, cost_usd_equiv: 0.0021 };
+  // deterministic per-answer cost: grows with the budget and with heavier methods
+  const tokens_in = ({ "2k": 1900, "4k": 2840, "8k": 5200 } as Record<string, number>)[budget ?? "4k"] + (noRerank ? 0 : 420);
+  const tokens_out = 96;
+  const cost_usd_equiv = +(tokens_in * 0.00000055 + tokens_out * 0.0000028).toFixed(4);
+  // a question asking for something "not in the library" gets the honest not-found answer, with no citations
+  if (/not[- ]in[- ]the[- ]library|unanswerable/i.test(q)) {
+    const text = "I could not find this in the library. The retrieved passages do not mention it, so I will not guess.";
+    return { routing, retrieval, reranked, answerText: text, evidence: [] as Evidence[],
+      answer: { answer: text, type: "not_found", evidence_ids: [], confidence: 0.12, choice: null, tokens_in, tokens_out: 24, cost_usd_equiv } as Answer };
+  }
+  const answer: Answer = { answer: answerText, type: "answer", evidence_ids: evidence.map((e) => e.id), confidence: 0.82, choice: null, tokens_in, tokens_out, cost_usd_equiv };
   return { routing, retrieval, reranked, answerText, answer, evidence };
 }
 
