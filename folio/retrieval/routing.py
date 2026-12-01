@@ -56,7 +56,7 @@ def ensure_books_collection(client, dim: int = 384, name: str = BOOKS) -> None:
         client.create_collection(
             name, vectors_config={DENSE: m.VectorParams(size=dim, distance=m.Distance.COSINE)},
             sparse_vectors_config={SPARSE: m.SparseVectorParams(modifier=m.Modifier.IDF)})
-        client.create_payload_index(name, "owner", m.PayloadSchemaType.KEYWORD)
+        client.create_payload_index(name, "owner", m.PayloadSchemaType.KEYWORD, wait=False)   # builds in the background; waiting times out on a big collection
 
 
 def index_books(client, emb: Embedder, items: Iterable[tuple[Book, str]], benchmark_ids: frozenset[int] = frozenset(),

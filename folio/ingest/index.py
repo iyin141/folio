@@ -33,7 +33,7 @@ def ensure_collection(client, dim: int = 384, name: str = COLLECTION) -> None:
 def ensure_owner_index(client, name: str = COLLECTION) -> None:
     """Keyword index on `owner` (session uploads). Idempotent, so it also upgrades collections made before uploads."""
     from qdrant_client import models as m
-    client.create_payload_index(name, "owner", m.PayloadSchemaType.KEYWORD)
+    client.create_payload_index(name, "owner", m.PayloadSchemaType.KEYWORD, wait=False)   # builds in the background; waiting times out on a big collection
 
 
 def point_id(chunk: Chunk) -> int:
