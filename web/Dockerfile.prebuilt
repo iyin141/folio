@@ -1,5 +1,6 @@
 # Local fallback when the network cannot install packages inside Docker: pack a host build.
 # First run on the host:  pnpm install --frozen-lockfile && NEXT_PUBLIC_API_URL=/api NEXT_PUBLIC_MOCK=0 pnpm build
+# Git Bash: export MSYS_NO_PATHCONV=1 first, or it rewrites /api into C:/Program Files/Git/api and every fetch fails.
 # Then flatten pnpm symlinks (they hold absolute host paths): cp -rL .next/standalone .next/standalone-flat, then copy every package under
 #   standalone-flat/node_modules/.pnpm/*/node_modules/ up to standalone-flat/node_modules/ (next needs @swc/helpers etc.)
 # Then: docker compose -f <compose> -f <local override> build web
