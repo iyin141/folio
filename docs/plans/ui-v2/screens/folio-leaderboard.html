@@ -1,0 +1,193 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Folio — Leaderboard (1440px Wireframe)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #FFFFFF; color: #18181B; margin: 0; }
+    .font-mono-wf { font-family: 'IBM Plex Mono', monospace; }
+    .wf-box { background: #F4F4F5; border: 1px solid #A1A1AA; }
+    .wf-region { border: 1px dashed #71717A; background: #FAFAFA; }
+    .wf-note { border: 1px dashed #D95D24; background: #FFF3ED; }
+    .accent-bg { background: #D95D24; color: #FFFFFF; }
+    .accent-text { color: #D95D24; }
+    .accent-tint { background: #FFF3ED; }
+  </style>
+</head>
+<body class="min-h-[1024px] flex flex-col bg-white text-[#18181B]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Top App Shell -->
+  <header class="sticky top-0 z-20 h-14 border-b border-[#27272A] bg-white px-6 flex items-center justify-between">
+    <div class="flex items-center gap-8">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 accent-bg flex items-center justify-center font-mono-wf text-xs font-bold">F</div>
+        <span class="font-mono-wf font-bold text-sm tracking-tight uppercase">FOLIO</span>
+        <span class="font-mono-wf text-[10px] px-1.5 py-0.5 border border-[#A1A1AA] text-[#52525B]">BOOK QA</span>
+      </div>
+      <nav class="flex items-center gap-1">
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5]">Ask</a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5]">Reader</a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5] flex items-center gap-1.5">
+          Library Galaxy
+          <span class="font-mono-wf text-[9px] px-1 py-0.2 accent-bg font-bold">NEW</span>
+        </a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs font-semibold accent-tint accent-text border border-[#D95D24]">Leaderboard</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-3 font-mono-wf text-[11px] text-[#52525B]">
+      <span class="px-2.5 py-1 wf-box">INDEX: 1,420 BOOKS</span>
+      <span class="px-2.5 py-1 wf-box">1440px DESKTOP</span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-6 flex flex-col gap-5">
+    <!-- Region 1: Headline Cards -->
+    <section class="wf-region p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="font-mono-wf text-[11px] font-semibold uppercase text-[#52525B]">[REGION: HEADLINE METRIC CARDS]</span>
+        <span class="font-mono-wf text-[10px] px-2 py-0.5 wf-box">BENCHMARK: FOLIO-BOOKQA-500</span>
+      </div>
+      <div class="grid grid-cols-4 gap-4">
+        <div class="bg-white border-2 border-[#D95D24] p-4 flex flex-col gap-1">
+          <div class="flex items-center justify-between font-mono-wf text-[10px]">
+            <span class="accent-text font-bold">TOP SYSTEM</span>
+            <span class="px-1.5 py-0.2 accent-bg font-bold">NEW</span>
+          </div>
+          <div class="text-2xl font-bold font-mono-wf">84.6%</div>
+          <div class="text-xs font-semibold">Folio-Router + Rerank v2</div>
+          <div class="font-mono-wf text-[10px] text-[#52525B]">+6.2% over flat dense RAG</div>
+        </div>
+        <div class="bg-white border border-[#27272A] p-4 flex flex-col gap-1">
+          <div class="font-mono-wf text-[10px] text-[#52525B]">CITATION PRECISION</div>
+          <div class="text-2xl font-bold font-mono-wf">91.2%</div>
+          <div class="text-xs font-semibold">Exact Page Match</div>
+          <div class="font-mono-wf text-[10px] text-[#52525B]">Verified against human spans</div>
+        </div>
+        <div class="bg-white border border-[#27272A] p-4 flex flex-col gap-1">
+          <div class="font-mono-wf text-[10px] text-[#52525B]">MEDIAN LATENCY</div>
+          <div class="text-2xl font-bold font-mono-wf">1.42s</div>
+          <div class="text-xs font-semibold">Time to First Citation</div>
+          <div class="font-mono-wf text-[10px] text-[#52525B]">340ms book routing step</div>
+        </div>
+        <div class="bg-white border border-[#27272A] p-4 flex flex-col gap-1">
+          <div class="font-mono-wf text-[10px] text-[#52525B]">EVALUATED QUERIES</div>
+          <div class="text-2xl font-bold font-mono-wf">500</div>
+          <div class="text-xs font-semibold">Multi-Book Cross-Chapter</div>
+          <div class="font-mono-wf text-[10px] text-[#52525B]">Across 1,420 full-text books</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Region 2: Methods Table -->
+    <section class="wf-region p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="font-mono-wf text-[11px] font-semibold uppercase text-[#52525B]">[REGION: RETRIEVAL METHODS TABLE]</span>
+        <div class="flex gap-2 font-mono-wf text-[10px]">
+          <span class="px-2 py-1 wf-box">FILTER: ALL ARCHITECTURES</span>
+          <span class="px-2 py-1 wf-box">SORT: F1 SCORE ↓</span>
+        </div>
+      </div>
+
+      <table class="w-full text-xs border-collapse bg-white border border-[#27272A]">
+        <thead>
+          <tr class="bg-[#E4E4E7] font-mono-wf text-[11px] text-left">
+            <th class="p-3 border border-[#A1A1AA]">Rank</th>
+            <th class="p-3 border border-[#A1A1AA]">Method</th>
+            <th class="p-3 border border-[#A1A1AA]">Book Routing</th>
+            <th class="p-3 border border-[#A1A1AA]">Answer F1</th>
+            <th class="p-3 border border-[#A1A1AA]">Page Recall@5</th>
+            <th class="p-3 border border-[#A1A1AA]">Latency (p50)</th>
+          </tr>
+        </thead>
+        <tbody class="font-mono-wf">
+          <tr class="accent-tint font-semibold">
+            <td class="p-3 border border-[#A1A1AA] accent-text">#1</td>
+            <td class="p-3 border border-[#A1A1AA]">Folio-Router + Rerank v2 <span class="px-1 py-0.2 accent-bg text-[9px] ml-1">NEW</span></td>
+            <td class="p-3 border border-[#A1A1AA]">Hierarchical ToC</td>
+            <td class="p-3 border border-[#A1A1AA]">84.6%</td>
+            <td class="p-3 border border-[#A1A1AA]">91.2%</td>
+            <td class="p-3 border border-[#A1A1AA]">1.42s</td>
+          </tr>
+          <tr>
+            <td class="p-3 border border-[#A1A1AA]">#2</td>
+            <td class="p-3 border border-[#A1A1AA]">Hybrid Dense + BM25 + CrossEnc</td>
+            <td class="p-3 border border-[#A1A1AA]">Flat Chunk Index</td>
+            <td class="p-3 border border-[#A1A1AA]">78.4%</td>
+            <td class="p-3 border border-[#A1A1AA]">84.0%</td>
+            <td class="p-3 border border-[#A1A1AA]">1.95s</td>
+          </tr>
+          <tr>
+            <td class="p-3 border border-[#A1A1AA]">#3</td>
+            <td class="p-3 border border-[#A1A1AA]">Long-Context 128k Stuffing</td>
+            <td class="p-3 border border-[#A1A1AA]">None (Top-3 Books)</td>
+            <td class="p-3 border border-[#A1A1AA]">74.1%</td>
+            <td class="p-3 border border-[#A1A1AA]">76.8%</td>
+            <td class="p-3 border border-[#A1A1AA]">8.60s</td>
+          </tr>
+          <tr>
+            <td class="p-3 border border-[#A1A1AA]">#4</td>
+            <td class="p-3 border border-[#A1A1AA]">BM25 Lexical Baseline</td>
+            <td class="p-3 border border-[#A1A1AA]">None</td>
+            <td class="p-3 border border-[#A1A1AA]">62.9%</td>
+            <td class="p-3 border border-[#A1A1AA]">68.5%</td>
+            <td class="p-3 border border-[#A1A1AA]">0.31s</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Region 3: Charts (2-col) -->
+    <section class="wf-region p-4 flex flex-col gap-3">
+      <span class="font-mono-wf text-[11px] font-semibold uppercase text-[#52525B]">[REGION: PERFORMANCE CHARTS]</span>
+      <div class="grid grid-cols-2 gap-4">
+        <!-- Chart 1: Flat Bar Chart -->
+        <div class="bg-white border border-[#27272A] p-4 flex flex-col gap-3">
+          <div class="flex justify-between font-mono-wf text-[11px] font-bold">
+            <span>CHART A: ANSWER F1 BY HOP COUNT</span>
+            <span class="text-[#52525B]">FLAT BAR</span>
+          </div>
+          <div class="h-44 bg-[#F4F4F5] border border-[#A1A1AA] p-4 flex items-end justify-around gap-4">
+            <div class="flex flex-col items-center gap-1 w-16">
+              <div class="w-full h-28 accent-bg"></div>
+              <span class="font-mono-wf text-[10px]">1-Hop (89%)</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 w-16">
+              <div class="w-full h-24 accent-bg"></div>
+              <span class="font-mono-wf text-[10px]">2-Hop (83%)</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 w-16">
+              <div class="w-full h-16 bg-[#52525B]"></div>
+              <span class="font-mono-wf text-[10px]">3+ Hop (72%)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart 2: Latency vs Accuracy Scatter -->
+        <div class="bg-white border border-[#27272A] p-4 flex flex-col gap-3">
+          <div class="flex justify-between font-mono-wf text-[11px] font-bold">
+            <span>CHART B: LATENCY (X) VS ACCURACY (Y)</span>
+            <span class="text-[#52525B]">SCATTER</span>
+          </div>
+          <div class="h-44 bg-[#F4F4F5] border border-[#A1A1AA] p-3 relative">
+            <svg class="w-full h-full" viewBox="0 0 400 140">
+              <line x1="30" y1="120" x2="380" y2="120" stroke="#71717A" stroke-width="1"></line>
+              <line x1="30" y1="10" x2="30" y2="120" stroke="#71717A" stroke-width="1"></line>
+              <circle cx="85" cy="28" r="7" fill="#D95D24"></circle>
+              <text x="98" y="32" font-size="10" font-family="IBM Plex Mono" fill="#18181B">Folio v2 (1.4s, 84.6%)</text>
+              <circle cx="130" cy="52" r="5" fill="#52525B"></circle>
+              <circle cx="320" cy="68" r="5" fill="#71717A"></circle>
+              <circle cx="55" cy="95" r="5" fill="#A1A1AA"></circle>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="wf-note p-2.5 font-mono-wf text-[10px] text-[#18181B]">
+        <strong>[INTERACTIVITY &amp; RESPONSIVE]:</strong> Clicking any table row highlights its point in Chart B. On 390px mobile, Headline Cards stack 2x2 and the table scrolls horizontally with sticky Rank + Method columns.
+      </div>
+    </section>
+  </main>
+
+
+</body></html>

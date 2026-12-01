@@ -1,0 +1,167 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Folio — Library Galaxy (1440px Wireframe)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #FFFFFF; color: #18181B; margin: 0; }
+    .font-mono-wf { font-family: 'IBM Plex Mono', monospace; }
+    .wf-box { background: #F4F4F5; border: 1px solid #A1A1AA; }
+    .wf-region { border: 1px dashed #71717A; background: #FAFAFA; }
+    .wf-note { border: 1px dashed #D95D24; background: #FFF3ED; }
+    .wf-crossed {
+      position: relative; background: #E4E4E7; border: 1px solid #71717A; overflow: hidden;
+    }
+    .wf-crossed::before, .wf-crossed::after {
+      content: ""; position: absolute; left: 0; top: 50%; width: 141.4%; height: 1px; background: #A1A1AA; transform-origin: center;
+    }
+    .wf-crossed::before { transform: translate(-15%, -50%) rotate(45deg); }
+    .wf-crossed::after { transform: translate(-15%, -50%) rotate(-45deg); }
+    .accent-bg { background: #D95D24; color: #FFFFFF; }
+    .accent-text { color: #D95D24; }
+    .accent-tint { background: #FFF3ED; }
+  </style>
+</head>
+<body class="min-h-[1024px] flex flex-col bg-white text-[#18181B]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Top App Shell -->
+  <header class="sticky top-0 z-20 h-14 border-b border-[#27272A] bg-white px-6 flex items-center justify-between">
+    <div class="flex items-center gap-8">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 accent-bg flex items-center justify-center font-mono-wf text-xs font-bold">F</div>
+        <span class="font-mono-wf font-bold text-sm tracking-tight uppercase">FOLIO</span>
+        <span class="font-mono-wf text-[10px] px-1.5 py-0.5 border border-[#A1A1AA] text-[#52525B]">BOOK QA</span>
+      </div>
+      <nav class="flex items-center gap-1">
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5]">Ask</a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5]">Reader</a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs font-semibold accent-tint accent-text border border-[#D95D24] flex items-center gap-1.5">
+          Library Galaxy
+          <span class="font-mono-wf text-[9px] px-1 py-0.2 accent-bg font-bold">NEW</span>
+        </a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5]">Leaderboard</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-3 font-mono-wf text-[11px] text-[#52525B]">
+      <span class="px-2.5 py-1 wf-box">INDEX: 1,420 BOOKS</span>
+      <span class="px-2.5 py-1 wf-box">1440px DESKTOP</span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-6 flex flex-col gap-5">
+    <!-- Top Search & Filter Bar -->
+    <section class="wf-region p-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 flex-1">
+        <span class="font-mono-wf text-[11px] font-semibold uppercase text-[#52525B] shrink-0">[SEARCH &amp; CLUSTER FILTER]</span>
+        <div class="flex-1 bg-white border-2 border-[#27272A] px-3 py-2 text-xs flex items-center justify-between">
+          <span>Search 1,420 books by title, author, or semantic concept: <strong>&#34;Renaissance banking&#34;</strong></span>
+          <span class="font-mono-wf text-[10px] accent-text font-bold">14 MATCHES HIGHLIGHTED</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 font-mono-wf text-[11px]">
+        <span class="px-2.5 py-1.5 accent-bg font-bold">3D ORBIT</span>
+        <span class="px-2.5 py-1.5 wf-box">2D UMAP</span>
+        <span class="px-2.5 py-1.5 wf-box">CLUSTER: TOPIC</span>
+      </div>
+    </section>
+
+    <!-- Main Split: 3D Scatter Canvas (9 cols) + Selected Book Inspector (3 cols) -->
+    <div class="grid grid-cols-12 gap-5 flex-1">
+      <!-- 3D Scatter Canvas -->
+      <section class="col-span-9 wf-region p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-wf text-[11px] font-semibold uppercase text-[#52525B]">[REGION: 3D BOOK EMBEDDING GALAXY]</span>
+            <span class="font-mono-wf text-[9px] px-1.5 py-0.5 accent-bg font-bold">NEW · 3D</span>
+          </div>
+          <span class="font-mono-wf text-[10px] text-[#52525B]">1,420 NODES · DRAG TO ORBIT · SCROLL TO ZOOM</span>
+        </div>
+
+        <!-- Flat Wireframe 3D Scatter Plot -->
+        <div class="relative bg-[#F4F4F5] border border-[#27272A] h-[560px] overflow-hidden p-4">
+          <!-- Wireframe 3D Axes -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 900 560">
+            <!-- Perspective grid lines -->
+            <line x1="120" y1="480" x2="820" y2="480" stroke="#A1A1AA" stroke-dasharray="4 4"></line>
+            <line x1="120" y1="480" x2="120" y2="60" stroke="#A1A1AA" stroke-dasharray="4 4"></line>
+            <line x1="120" y1="480" x2="320" y2="320" stroke="#A1A1AA" stroke-dasharray="4 4"></line>
+            <!-- Cluster Bounding Circles -->
+            <circle cx="280" cy="210" r="95" fill="none" stroke="#71717A" stroke-dasharray="5 3"></circle>
+            <circle cx="560" cy="190" r="110" fill="none" stroke="#D95D24" stroke-dasharray="5 3"></circle>
+            <circle cx="480" cy="390" r="85" fill="none" stroke="#71717A" stroke-dasharray="5 3"></circle>
+            <!-- Scatter dots (Background) -->
+            <circle cx="240" cy="180" r="4" fill="#71717A"></circle>
+            <circle cx="270" cy="230" r="5" fill="#71717A"></circle>
+            <circle cx="310" cy="195" r="4" fill="#A1A1AA"></circle>
+            <circle cx="290" cy="250" r="6" fill="#52525B"></circle>
+            <circle cx="440" cy="370" r="4" fill="#71717A"></circle>
+            <circle cx="490" cy="410" r="5" fill="#52525B"></circle>
+            <circle cx="520" cy="365" r="4" fill="#A1A1AA"></circle>
+            <!-- Highlighted Accent Cluster Dots -->
+            <circle cx="540" cy="175" r="7" fill="#D95D24"></circle>
+            <circle cx="585" cy="205" r="9" fill="#D95D24" stroke="#18181B" stroke-width="2"></circle>
+            <circle cx="530" cy="220" r="6" fill="#D95D24"></circle>
+            <circle cx="610" cy="165" r="5" fill="#D95D24"></circle>
+          </svg>
+
+          <!-- Cluster Labels -->
+          <div class="absolute top-24 left-52 font-mono-wf text-[10px] px-2 py-0.5 bg-white border border-[#71717A]">CLUSTER A: ANCIENT HISTORY (312)</div>
+          <div class="absolute top-16 left-[500px] font-mono-wf text-[10px] px-2 py-0.5 accent-bg font-bold">CLUSTER B: ECONOMIC &amp; GUILD HISTORY (148)</div>
+          <div class="absolute bottom-24 left-[420px] font-mono-wf text-[10px] px-2 py-0.5 bg-white border border-[#71717A]">CLUSTER C: MARITIME LAW (204)</div>
+
+          <!-- Selected Node Tooltip -->
+          <div class="absolute top-[195px] left-[605px] bg-white border-2 border-[#18181B] p-2 font-mono-wf text-[10px] z-10">
+            <div class="font-bold">Medici Bank &amp; Guilds</div>
+            <div class="text-[#52525B]">R. de Roover · z-depth: 0.82</div>
+          </div>
+
+          <!-- Bottom-left 3D Controls -->
+          <div class="absolute bottom-3 left-3 flex gap-1.5 font-mono-wf text-[10px]">
+            <span class="px-2 py-1 bg-white border border-[#27272A]">+ ZOOM</span>
+            <span class="px-2 py-1 bg-white border border-[#27272A]">- ZOOM</span>
+            <span class="px-2 py-1 bg-white border border-[#27272A]">RESET CAMERA</span>
+          </div>
+        </div>
+
+        <!-- 3D & Responsive Notes -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="wf-note p-2.5 font-mono-wf text-[10px] text-[#18181B]">
+            <strong>[3D SPEC]:</strong> WebGL instanced point-cloud (3D UMAP). Point size &amp; flat grey step encode z-depth (no glow/gradients). Matching search hits turn Burnt Orange.
+          </div>
+          <div class="wf-note p-2.5 font-mono-wf text-[10px] text-[#18181B]">
+            <strong>[RESPONSIVE 1440→390px]:</strong> 3D orbit auto-switches to 2D pan/pinch scatter on mobile; Inspector opens as a bottom sheet on tap.
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Selected Book Inspector (3 cols) -->
+      <aside class="col-span-3 wf-region p-4 flex flex-col gap-3">
+        <span class="font-mono-wf text-[11px] font-semibold uppercase text-[#52525B]">[REGION: BOOK INSPECTOR]</span>
+        <div class="bg-white border border-[#27272A] p-3 flex flex-col gap-3">
+          <div class="wf-crossed w-full h-36 flex items-center justify-center">
+            <span class="font-mono-wf text-[10px] bg-white px-2 py-0.5 z-10">[IMG: BOOK COVER]</span>
+          </div>
+          <div>
+            <div class="font-mono-wf text-[10px] accent-text font-bold">SELECTED NODE #412</div>
+            <h3 class="text-sm font-bold mt-0.5">The Rise and Decline of the Medici Bank</h3>
+            <div class="font-mono-wf text-[11px] text-[#52525B] mt-1">Raymond de Roover · 412 pages</div>
+          </div>
+          <div class="border-t border-[#E4E4E7] pt-2 flex flex-col gap-1.5 font-mono-wf text-[11px]">
+            <div class="flex justify-between"><span>Indexed Chunks:</span><span class="font-bold">1,284</span></div>
+            <div class="flex justify-between"><span>Nearest Neighbor:</span><span class="font-bold">Venice (0.89)</span></div>
+          </div>
+          <div class="flex flex-col gap-2 pt-2">
+            <button class="w-full py-2 font-mono-wf text-xs font-bold accent-bg">Ask This Book →</button>
+            <button class="w-full py-2 font-mono-wf text-xs font-semibold wf-box">Open in Reader</button>
+          </div>
+        </div>
+        <div class="wf-note p-2.5 font-mono-wf text-[10px] text-[#18181B]">
+          <strong>[INTERACTIVITY]:</strong> Hovering a dot previews title; clicking locks the Inspector and draws 3 nearest-neighbor lines in 3D space.
+        </div>
+      </aside>
+    </div>
+  </main>
+
+
+</body></html>

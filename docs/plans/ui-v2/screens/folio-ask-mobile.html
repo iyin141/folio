@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Folio — Ask (Mobile 390px Wireframe)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #FFFFFF; color: #18181B; margin: 0; }
+    .font-mono-wf { font-family: 'IBM Plex Mono', monospace; }
+    .wf-box { background: #F4F4F5; border: 1px solid #A1A1AA; }
+    .wf-region { border: 1px dashed #71717A; background: #FAFAFA; }
+    .wf-note { border: 1px dashed #D95D24; background: #FFF3ED; }
+    .accent-bg { background: #D95D24; color: #FFFFFF; }
+    .accent-text { color: #D95D24; }
+    .accent-tint { background: #FFF3ED; }
+  </style>
+</head>
+<body class="min-h-[884px] flex flex-col bg-white text-[#18181B]" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <!-- Mobile Header (390px) -->
+  <header class="sticky top-0 z-20 h-12 border-b border-[#27272A] bg-white px-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 accent-bg flex items-center justify-center font-mono-wf text-[11px] font-bold">F</div>
+      <span class="font-mono-wf font-bold text-xs uppercase">FOLIO · ASK</span>
+    </div>
+    <div class="flex items-center gap-2 font-mono-wf text-[10px]">
+      <span class="px-1.5 py-0.5 wf-box">390px</span>
+      <span class="px-2 py-1 border border-[#27272A] font-bold">☰ MENU</span>
+    </div>
+  </header>
+
+  <main class="flex-1 p-3 flex flex-col gap-3">
+    <!-- Mobile Question Box -->
+    <section class="wf-region p-3 flex flex-col gap-2">
+      <span class="font-mono-wf text-[10px] font-semibold uppercase text-[#52525B]">[QUESTION INPUT]</span>
+      <div class="bg-white border-2 border-[#27272A] p-2.5 text-xs leading-snug">
+        How did medieval guild regulations in Florence shape double-entry bookkeeping?
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-mono-wf text-[10px] px-2 py-1 wf-box">1,420 BOOKS</span>
+        <button class="px-4 py-1.5 font-mono-wf text-[11px] font-bold accent-bg">ASK FOLIO →</button>
+      </div>
+    </section>
+
+    <!-- Collapsible Live Retrieval Trace -->
+    <section class="wf-region p-3 flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <span class="font-mono-wf text-[10px] font-semibold uppercase text-[#52525B]">[TRACE · 3 BOOKS]</span>
+          <span class="font-mono-wf text-[9px] px-1 accent-bg font-bold">NEW</span>
+        </div>
+        <span class="font-mono-wf text-[10px] accent-text font-bold">1.42s · EXPAND ▾</span>
+      </div>
+      <div class="flex gap-2 overflow-x-auto pb-1 font-mono-wf text-[10px]">
+        <div class="shrink-0 px-2.5 py-1.5 accent-tint border border-[#D95D24] font-semibold">
+          #1 Medici Bank (0.94)
+        </div>
+        <div class="shrink-0 px-2.5 py-1.5 bg-white border border-[#A1A1AA]">
+          #2 Venice Republic (0.89)
+        </div>
+        <div class="shrink-0 px-2.5 py-1.5 bg-white border border-[#A1A1AA]">
+          #3 Accounting Hist (0.81)
+        </div>
+      </div>
+    </section>
+
+    <!-- Streamed Answer -->
+    <section class="wf-region p-3 flex flex-col gap-2">
+      <span class="font-mono-wf text-[10px] font-semibold uppercase text-[#52525B]">[STREAMED ANSWER]</span>
+      <div class="bg-white border border-[#27272A] p-3 text-xs leading-relaxed flex flex-col gap-2">
+        <p>
+          Florentine bookkeeping was shaped by <strong>guild-enforced audits</strong>. <em>Arte di Calimala</em> statutes required annual inspections before consuls, separating household and branch capital
+          <span class="font-mono-wf text-[10px] font-bold px-1 accent-bg">[1]</span>.
+        </p>
+        <p>
+          Venetian ledgers (<em>alla veneziana</em>) instead closed per maritime galley voyage
+          <span class="font-mono-wf text-[10px] font-bold px-1 bg-[#27272A] text-white">[2]</span>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Passages Strip -->
+    <section class="wf-region p-3 flex flex-col gap-2">
+      <span class="font-mono-wf text-[10px] font-semibold uppercase text-[#52525B]">[PASSAGES (6) · SWIPE]</span>
+      <div class="bg-white border border-[#D95D24] p-2.5 flex flex-col gap-1.5">
+        <div class="flex justify-between font-mono-wf text-[10px]">
+          <span class="font-bold accent-text">[1] Medici Bank · p. 88</span>
+          <span class="px-1 wf-box font-bold">0.942</span>
+        </div>
+        <p class="text-[11px] text-[#3F3F46] leading-snug">
+          &#34;Arte di Calimala statutes mandated annual ledger audits before guild consuls...&#34;
+        </p>
+      </div>
+    </section>
+
+    <div class="wf-note p-2.5 font-mono-wf text-[10px] text-[#18181B]">
+      <strong>[INTERACTIVITY &amp; RESPONSIVE]:</strong> Tapping <code>[1]</code> opens Passage #1 in a bottom drawer; routing cards scroll horizontally instead of 3-col grid.
+    </div>
+  </main>
+
+
+</body></html>

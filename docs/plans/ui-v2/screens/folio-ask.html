@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Folio — Ask (1440px Wireframe)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #FFFFFF; color: #18181B; margin: 0; }
+    .font-mono-wf { font-family: 'IBM Plex Mono', monospace; }
+    .wf-box { background: #F4F4F5; border: 1px solid #A1A1AA; }
+    .wf-box-dark { background: #E4E4E7; border: 1px solid #71717A; }
+    .wf-region { border: 1px dashed #71717A; background: #FAFAFA; }
+    .wf-note { border: 1px dashed #D95D24; background: #FFF3ED; }
+    .wf-crossed {
+      position: relative;
+      background: #E4E4E7;
+      border: 1px solid #71717A;
+      overflow: hidden;
+    }
+    .wf-crossed::before, .wf-crossed::after {
+      content: "";
+      position: absolute;
+      left: 0; top: 50%;
+      width: 141.4%; height: 1px;
+      background: #A1A1AA;
+      transform-origin: center;
+    }
+    .wf-crossed::before { transform: translate(-15%, -50%) rotate(45deg); }
+    .wf-crossed::after { transform: translate(-15%, -50%) rotate(-45deg); }
+    .accent-bg { background: #D95D24; color: #FFFFFF; }
+    .accent-border { border-color: #D95D24; }
+    .accent-text { color: #D95D24; }
+    .accent-tint { background: #FFF3ED; }
+  </style>
+</head>
+<body class="min-h-[1024px] flex flex-col bg-white text-[#18181B]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Top App Shell (1440px) -->
+  <header class="sticky top-0 z-20 h-14 border-b border-[#27272A] bg-white px-6 flex items-center justify-between">
+    <div class="flex items-center gap-8">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 accent-bg flex items-center justify-center font-mono-wf text-xs font-bold">F</div>
+        <span class="font-mono-wf font-bold text-sm tracking-tight uppercase">FOLIO</span>
+        <span class="font-mono-wf text-[10px] px-1.5 py-0.5 border border-[#A1A1AA] text-[#52525B]">BOOK QA</span>
+      </div>
+      <nav class="flex items-center gap-1">
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs font-semibold accent-tint accent-text border border-[#D95D24]">Ask</a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5]">Reader</a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5] flex items-center gap-1.5">
+          Library Galaxy
+          <span class="font-mono-wf text-[9px] px-1 py-0.2 accent-bg font-bold">NEW</span>
+        </a>
+        <a href="#" class="px-3 py-1.5 font-mono-wf text-xs text-[#52525B] hover:bg-[#F4F4F5]">Leaderboard</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-3 font-mono-wf text-[11px] text-[#52525B]">
+      <span class="px-2.5 py-1 wf-box">INDEX: 1,420 BOOKS</span>
+      <span class="px-2.5 py-1 wf-box">1440px DESKTOP</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-6 flex flex-col gap-5">
+    <!-- Region 1: Question Box -->
+    <section class="wf-region p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="font-mono-wf text-[11px] font-semibold uppercase tracking-wider text-[#52525B]">[REGION: QUESTION BOX &amp; SCOPE CONTROLS]</span>
+        <span class="font-mono-wf text-[10px] px-2 py-0.5 bg-[#E4E4E7] text-[#3F3F46]">CMD+K TO FOCUS</span>
+      </div>
+      <div class="flex gap-3 items-stretch">
+        <div class="flex-1 bg-white border-2 border-[#27272A] p-3 flex items-center justify-between">
+          <span class="text-sm font-medium text-[#18181B]">How did medieval guild regulations in Florence shape double-entry bookkeeping practices compared to Venice?</span>
+          <span class="font-mono-wf text-[11px] text-[#71717A] shrink-0 ml-4">118 chars</span>
+        </div>
+        <button class="px-5 font-mono-wf text-xs font-bold accent-bg uppercase tracking-wide shrink-0">Ask Folio →</button>
+      </div>
+      <div class="flex items-center justify-between text-xs">
+        <div class="flex items-center gap-2 font-mono-wf text-[11px]">
+          <span class="px-2 py-1 wf-box">SCOPE: ALL 1,420 BOOKS</span>
+          <span class="px-2 py-1 wf-box">RETRIEVAL: HYBRID (DENSE + BM25)</span>
+          <span class="px-2 py-1 wf-box">MAX ROUTED BOOKS: 4</span>
+        </div>
+        <div class="wf-note px-2.5 py-1 font-mono-wf text-[10px] text-[#18181B]">
+          <strong>[RESPONSIVE]:</strong> At 390px mobile, scope pills wrap into a horizontal scroll strip; Ask button moves below input.
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Split: Left (Trace + Passages) | Right (Streamed Answer) -->
+    <div class="grid grid-cols-12 gap-5 flex-1 items-start">
+      <!-- Left Column: Live Retrieval Trace & Passages (5 cols) -->
+      <div class="col-span-5 flex flex-col gap-5">
+        <!-- Live Retrieval Trace with Book Routing Cards -->
+        <section class="wf-region p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="font-mono-wf text-[11px] font-semibold uppercase tracking-wider text-[#52525B]">[REGION: LIVE RETRIEVAL TRACE]</span>
+              <span class="font-mono-wf text-[9px] px-1.5 py-0.5 accent-bg font-bold">NEW</span>
+            </div>
+            <span class="font-mono-wf text-[11px] accent-text font-semibold">● STREAMING COMPLETE (1.42s)</span>
+          </div>
+
+          <!-- Trace Steps -->
+          <div class="flex flex-col gap-2 font-mono-wf text-[11px]">
+            <div class="flex items-center justify-between px-2.5 py-1.5 wf-box">
+              <span>1. Query Decomposition → 2 sub-queries</span>
+              <span class="text-[#52525B]">110ms</span>
+            </div>
+            <div class="flex items-center justify-between px-2.5 py-1.5 accent-tint border border-[#D95D24]">
+              <span class="font-semibold">2. Book Router → 3 books selected</span>
+              <span class="accent-text font-semibold">340ms</span>
+            </div>
+          </div>
+
+          <!-- Book Routing Cards -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <!-- Card 1 (Active) -->
+            <div class="bg-white border-2 border-[#D95D24] p-2.5 flex flex-col gap-2">
+              <div class="flex items-start gap-2">
+                <div class="wf-crossed w-8 h-11 shrink-0 flex items-center justify-center">
+                  <span class="font-mono-wf text-[8px] bg-white/90 px-0.5 z-10">IMG</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-mono-wf text-[10px] font-bold accent-text">ROUTE #1</div>
+                  <div class="text-[11px] font-semibold leading-tight">Medici Bank &amp; Guilds</div>
+                </div>
+              </div>
+              <div class="font-mono-wf text-[10px] text-[#52525B] border-t border-[#E4E4E7] pt-1.5 flex justify-between">
+                <span>R. de Roover</span>
+                <span class="font-bold text-[#18181B]">0.94</span>
+              </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="bg-white border border-[#A1A1AA] p-2.5 flex flex-col gap-2">
+              <div class="flex items-start gap-2">
+                <div class="wf-crossed w-8 h-11 shrink-0 flex items-center justify-center">
+                  <span class="font-mono-wf text-[8px] bg-white/90 px-0.5 z-10">IMG</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-mono-wf text-[10px] font-bold text-[#52525B]">ROUTE #2</div>
+                  <div class="text-[11px] font-semibold leading-tight">Venice: Maritime Republic</div>
+                </div>
+              </div>
+              <div class="font-mono-wf text-[10px] text-[#52525B] border-t border-[#E4E4E7] pt-1.5 flex justify-between">
+                <span>F. C. Lane</span>
+                <span class="font-bold text-[#18181B]">0.89</span>
+              </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="bg-white border border-[#A1A1AA] p-2.5 flex flex-col gap-2">
+              <div class="flex items-start gap-2">
+                <div class="wf-crossed w-8 h-11 shrink-0 flex items-center justify-center">
+                  <span class="font-mono-wf text-[8px] bg-white/90 px-0.5 z-10">IMG</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-mono-wf text-[10px] font-bold text-[#52525B]">ROUTE #3</div>
+                  <div class="text-[11px] font-semibold leading-tight">Accounting History</div>
+                </div>
+              </div>
+              <div class="font-mono-wf text-[10px] text-[#52525B] border-t border-[#E4E4E7] pt-1.5 flex justify-between">
+                <span>J. Gleeson</span>
+                <span class="font-bold text-[#18181B]">0.81</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="wf-note p-2 font-mono-wf text-[10px] text-[#18181B]">
+            <strong>[INTERACTIVITY]:</strong> Clicking a Book Routing Card filters the Passages list below to that book and dims non-matching citations in the answer.
+          </div>
+        </section>
+
+        <!-- Passages with Scores -->
+        <section class="wf-region p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-wf text-[11px] font-semibold uppercase tracking-wider text-[#52525B]">[REGION: RETRIEVED PASSAGES (6)]</span>
+            <span class="font-mono-wf text-[10px] text-[#52525B]">SORT: RELEVANCE SCORE ↓</span>
+          </div>
+
+          <!-- Passage 1 -->
+          <div class="bg-white border border-[#27272A] p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 font-mono-wf text-[11px]">
+                <span class="px-1.5 py-0.5 accent-bg font-bold">[1]</span>
+                <span class="font-semibold">Medici Bank &amp; Guilds · Ch. 4, p. 88</span>
+              </div>
+              <span class="font-mono-wf text-[11px] px-1.5 py-0.5 wf-box font-bold">SCORE: 0.942</span>
+            </div>
+            <p class="text-xs text-[#3F3F46] leading-relaxed">
+              &#34;Arte di Calimala statutes mandated annual ledger audits before guild consuls, forcing Florentine partnerships to separate personal household accounts from branch capital...&#34;
+            </p>
+            <div class="flex items-center justify-between font-mono-wf text-[10px] text-[#71717A]">
+              <span>BM25: 0.88 · DENSE: 0.96</span>
+              <a href="#" class="accent-text font-semibold underline">Open in Reader →</a>
+            </div>
+          </div>
+
+          <!-- Passage 2 -->
+          <div class="bg-white border border-[#A1A1AA] p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 font-mono-wf text-[11px]">
+                <span class="px-1.5 py-0.5 bg-[#27272A] text-white font-bold">[2]</span>
+                <span class="font-semibold">Venice: Maritime Republic · Ch. 7, p. 142</span>
+              </div>
+              <span class="font-mono-wf text-[11px] px-1.5 py-0.5 wf-box font-bold">SCORE: 0.891</span>
+            </div>
+            <p class="text-xs text-[#3F3F46] leading-relaxed">
+              &#34;By contrast, Venetian bilateral venture accounting (alla veneziana) evolved around single-voyage galleys where closure occurred upon ship return rather than guild fiscal year...&#34;
+            </p>
+            <div class="flex items-center justify-between font-mono-wf text-[10px] text-[#71717A]">
+              <span>BM25: 0.82 · DENSE: 0.91</span>
+              <a href="#" class="text-[#18181B] font-semibold underline">Open in Reader →</a>
+            </div>
+          </div>
+
+          <!-- Passage 3 -->
+          <div class="bg-white border border-[#A1A1AA] p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 font-mono-wf text-[11px]">
+                <span class="px-1.5 py-0.5 bg-[#27272A] text-white font-bold">[3]</span>
+                <span class="font-semibold">Accounting History · Ch. 3, p. 51</span>
+              </div>
+              <span class="font-mono-wf text-[11px] px-1.5 py-0.5 wf-box font-bold">SCORE: 0.814</span>
+            </div>
+            <p class="text-xs text-[#3F3F46] leading-relaxed">
+              &#34;Pacioli&#39;s 1494 treatise codified the Venetian journal-ledger method, yet Florentine cloth guilds had practiced bilateral cross-referencing a century earlier...&#34;
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Streamed Answer with Numbered Citations (7 cols) -->
+      <section class="col-span-7 wf-region p-5 flex flex-col gap-4 min-h-[680px]">
+        <div class="flex items-center justify-between border-b border-[#A1A1AA] pb-3">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-wf text-[11px] font-semibold uppercase tracking-wider text-[#52525B]">[REGION: STREAMED ANSWER WITH CITATIONS]</span>
+            <span class="font-mono-wf text-[9px] px-1.5 py-0.5 bg-[#27272A] text-white">SYNTHESIS</span>
+          </div>
+          <div class="flex items-center gap-2 font-mono-wf text-[11px]">
+            <span class="px-2 py-0.5 wf-box">COPY MD</span>
+            <span class="px-2 py-0.5 wf-box">EXPORT BIB</span>
+          </div>
+        </div>
+
+        <div class="bg-white border border-[#27272A] p-6 flex flex-col gap-4 text-sm leading-relaxed text-[#18181B]">
+          <h2 class="text-base font-bold border-b border-[#E4E4E7] pb-2">Florentine Guild Audits vs. Venetian Venture Ledgers</h2>
+          <p>
+            Medieval Florentine bookkeeping was shaped primarily by <strong>guild-enforced institutional oversight</strong> rather than maritime trade cycles. Statutes of the <em>Arte di Calimala</em> and <em>Arte del Cambio</em> required formal annual inspections before guild consuls, which pushed Florentine firms to separate household wealth from partnership capital and maintain continuous bilateral ledgers
+            <span class="inline-block font-mono-wf text-[11px] font-bold px-1.5 py-0.2 accent-bg cursor-pointer">[1]</span>.
+          </p>
+          <p>
+            Venetian bookkeeping (<em>alla veneziana</em>), by contrast, grew out of short-term maritime <em>colleganza</em> contracts. Because capital was pooled for a single galley voyage, ledgers were balanced and closed per venture rather than on a fixed guild calendar
+            <span class="inline-block font-mono-wf text-[11px] font-bold px-1.5 py-0.2 bg-[#27272A] text-white cursor-pointer">[2]</span>.
+          </p>
+
+          <!-- Wireframe Comparison Table inside Answer -->
+          <div class="border border-[#A1A1AA] bg-[#F4F4F5] p-3">
+            <div class="font-mono-wf text-[10px] font-bold uppercase text-[#52525B] mb-2">[STRUCTURED COMPARISON BLOCK]</div>
+            <table class="w-full text-xs border-collapse bg-white border border-[#A1A1AA]">
+              <thead>
+                <tr class="bg-[#E4E4E7] font-mono-wf text-[11px] text-left">
+                  <th class="p-2 border border-[#A1A1AA]">Dimension</th>
+                  <th class="p-2 border border-[#A1A1AA]">Florence (Guild-Driven)</th>
+                  <th class="p-2 border border-[#A1A1AA]">Venice (Voyage-Driven)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2 border border-[#A1A1AA] font-semibold">Audit Trigger</td>
+                  <td class="p-2 border border-[#A1A1AA]">Annual guild consul review [1]</td>
+                  <td class="p-2 border border-[#A1A1AA]">Galley return &amp; venture close [2]</td>
+                </tr>
+                <tr>
+                  <td class="p-2 border border-[#A1A1AA] font-semibold">Codification</td>
+                  <td class="p-2 border border-[#A1A1AA]">Bilateral cloth-guild ledgers [3]</td>
+                  <td class="p-2 border border-[#A1A1AA]">Pacioli 1494 treatise [3]</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            While Luca Pacioli&#39;s 1494 printed manual popularized the Venetian journal-and-ledger format across Europe, archival evidence confirms Florentine merchant-bankers had already standardized cross-referenced bilateral entries nearly a century earlier
+            <span class="inline-block font-mono-wf text-[11px] font-bold px-1.5 py-0.2 bg-[#27272A] text-white cursor-pointer">[3]</span>.
+          </p>
+
+          <!-- Streaming Cursor Wireframe -->
+          <div class="flex items-center gap-2 font-mono-wf text-[11px] text-[#71717A] pt-2 border-t border-[#E4E4E7]">
+            <span class="w-2 h-4 accent-bg inline-block"></span>
+            <span>3 citations verified · Follow-up prompt ready</span>
+          </div>
+        </div>
+
+        <!-- Interactivity & Responsive Notes -->
+        <div class="grid grid-cols-2 gap-3 mt-auto">
+          <div class="wf-note p-3 font-mono-wf text-[10px] text-[#18181B]">
+            <strong>[INTERACTIVITY]:</strong> Hovering citation chip <code>[1]</code> highlights Passage #1 on the left; clicking opens <strong>Folio Reader</strong> scrolled directly to Ch. 4, p. 88.
+          </div>
+          <div class="wf-note p-3 font-mono-wf text-[10px] text-[#18181B]">
+            <strong>[RESPONSIVE 1440→390px]:</strong> 2-column split collapses into vertical stack: Question → Collapsible Trace Pill → Streamed Answer → Horizontal Passage Cards.
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+
+</body></html>
