@@ -141,6 +141,7 @@ def build_books_index(repo, client, emb: Embedder, synopses_path=None, benchmark
 
 if __name__ == "__main__":
     import argparse
+    import os
     from folio.ingest.embed import FastEmbedEmbedder
     from folio.ingest.index import make_client
     from folio.ingest.deps import make_repo
@@ -156,4 +157,4 @@ if __name__ == "__main__":
     kinds = benchmark_kinds_from_eval_cache(a.eval_cache) if a.eval_cache else None
     ids = frozenset(int(x) for x in Path(a.benchmark_ids).read_text().split()) if a.benchmark_ids else frozenset()
     cl = make_client(url=a.qdrant_url, path=None if a.qdrant_url else f"{a.ingest_dir}/qdrant")
-    print(build_books_index(make_repo(a.ingest_dir), cl, FastEmbedEmbedder(), a.synopses, ids, a.collection, kinds), "books indexed in", a.collection)
+    print(build_books_index(make_repo(a.ingest_dir), cl, FastEmbedEmbedder(os.getenv("FOLIO_MODEL_CACHE"), os.getenv("HF_HUB_OFFLINE") == "1"), a.synopses, ids, a.collection, kinds), "books indexed in", a.collection)

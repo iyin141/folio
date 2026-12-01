@@ -61,7 +61,14 @@ with ranged, resumable requests.
    The last line prints `{"indexed": N, "unchanged": N, "missing": N, "failed": N}`. A rerun skips books that are
    already fetched and unchanged, so it is safe after a failure.
 
-5. Reload `/books`.
+5. Rebuild the book-routing index (whole-library questions pick books from it):
+
+   ```bash
+   docker compose exec -e HF_HUB_OFFLINE=1 worker python -m folio.retrieval.routing /app/data/ingest --qdrant-url http://qdrant:6333
+   ```
+
+   Without it, routing falls back to passage votes and shows "Book 1342" in place of the title.
+6. Reload `/books`.
 
 `--no-catalog` skips the 15 MB catalog: titles and authors are read from each book's header. For the full
 500-book library, follow `docs/VM_RUNBOOK.md` (catalog, download ranking, GPU embedding).
