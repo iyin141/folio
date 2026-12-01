@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 from pathlib import Path
 
 from . import gutenberg as g
@@ -28,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--offline", action="store_true", help="local_files_only for models")
     ap.add_argument("--gpu", action="store_true", help="embed on CUDA (CUDAExecutionProvider; needs fastembed-gpu)")
     ap.add_argument("--fake-embedder", action="store_true", help="hashing embedder, no model download (testing only)")
+    ap.add_argument("--firecrawl-url", help="fetch book texts through this Firecrawl (default $FIRECRAWL_BASE_URL; unset = direct mirror)")
     ap.add_argument("--min-interval", type=float, default=1.0, help="seconds between mirror requests")
     ap.add_argument("--no-catalog", action="store_true", help="skip pg_catalog.csv (15 MB): only --required-ids, titles from headers")
     ap.add_argument("--smoke", action="store_true", help=f"<= {SMOKE_N} small books (<= {SMOKE_MAX_BYTES} bytes)")
@@ -35,7 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     root = Path(a.root)
-    dl = g.Downloader(min_interval=a.min_interval)
+    fc = a.firecrawl_url or os.environ.get("FIRECRAWL_BASE_URL")
+    dl = g.FirecrawlDownloader(fc, min_interval=a.min_interval) if fc else g.Downloader(min_interval=a.min_interval)
     catalog = {} if a.no_catalog else g.fetch_catalog(root, dl)
     required = g.read_id_file(a.required_ids) if a.required_ids else []
     if a.eval_cache:

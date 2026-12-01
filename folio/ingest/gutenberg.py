@@ -112,7 +112,41 @@ class TooLarge(Exception):
 def candidate_urls(gid: int, mirror: str = MIRROR) -> list[str]:
     d = "/".join(str(gid)[:-1]) if gid >= 10 else "0"
     base = f"{mirror.rstrip('/')}/{d}/{gid}/{gid}"
-    return [f"{base}-0.txt", f"{base}.txt", f"{base}-8.txt"]
+    # cache/epub carries the title/author header (used when the catalog is skipped); the tree files are the fallback
+    return [f"{mirror.rstrip('/')}/cache/epub/{gid}/pg{gid}.txt", f"{base}-0.txt", f"{base}.txt", f"{base}-8.txt"]
+
+
+class FirecrawlDownloader:
+    """Same fetch() contract as Downloader, but through a self-hosted Firecrawl (POST /v2/scrape), the way the
+    video pipeline's FirecrawlClient calls it. For a text/plain URL, Firecrawl's rawHtml is the file body unchanged.
+    One whole-file request per book (no ranges): Firecrawl retries and renders server-side."""
+
+    def __init__(self, base_url: str, client: httpx.Client | None = None, min_interval: float = 1.0,
+                 sleep: Callable[[float], None] = time.sleep):
+        self.base_url = base_url.rstrip("/")
+        self.client = client or httpx.Client(timeout=180)
+        self.min_interval, self.sleep, self._last = min_interval, sleep, 0.0
+
+    def fetch(self, url: str, dest: Path, max_bytes: int | None = None) -> bool:
+        wait = self._last + self.min_interval - time.monotonic()
+        if wait > 0:
+            self.sleep(wait)
+        self._last = time.monotonic()
+        r = self.client.post(f"{self.base_url}/v2/scrape",
+                             json={"url": url, "formats": ["rawHtml"], "timeout": 150000})
+        r.raise_for_status()
+        data = r.json().get("data") or {}
+        status = (data.get("metadata") or {}).get("statusCode")
+        if status == 404:
+            return False
+        if status != 200 or not data.get("rawHtml"):
+            raise RuntimeError(f"firecrawl {url}: status {status}")
+        body = data["rawHtml"].encode("utf-8")
+        if max_bytes and len(body) > max_bytes:
+            raise TooLarge(url)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(body)
+        return True
 
 
 class Downloader:

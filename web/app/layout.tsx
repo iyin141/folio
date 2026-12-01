@@ -32,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <NavigationProgress />
         <Sidebar />
         <div className="main">
+          <div className="beta-banner" role="note"><span className="beta-tag">Beta</span>This is a beta version: answers, scores and the library are still being tested and may change.</div>
           <main id="main" className="page-shell">
             <Providers><RouteFade>{children}</RouteFade></Providers>
           </main>

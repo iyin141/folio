@@ -2,7 +2,7 @@
 (models--org--name/snapshots/<sha>/...), because huggingface_hub stalls on this network. Afterwards run with
 HF_HUB_OFFLINE=1 and FastEmbedEmbedder(cache_dir=..., local_files_only=True).
 
-    python -m folio.ingest.hf_fetch CACHE_DIR Qdrant/bge-small-en-v1.5-onnx-q Qdrant/bm25
+    python -m folio.ingest.hf_fetch CACHE_DIR qdrant/bge-small-en-v1.5-onnx-q Qdrant/bm25
 """
 from __future__ import annotations
 

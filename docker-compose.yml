@@ -22,11 +22,17 @@ x-app-env: &app-env
 
 services:
   api:
-    build: { context: ., target: api, args: { EXTRA_PIP: "${EXTRA_PIP:-}" } }
-    image: folio-api:local
-    environment: *app-env
+    build: { context: ., target: worker, args: { EXTRA_PIP: "${EXTRA_PIP:-}" } }
+    image: folio-worker:local
+    # /ask runs the Claude reader in this process, so the API uses the worker image (Node + the pinned claude CLI)
+    # and the same Claude login mount as the worker.
+    command: ["uvicorn", "folio.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    environment:
+      <<: *app-env
+      CLAUDE_CONFIG_DIR: /home/folio/.claude
     volumes:
       - app_data:/app/data
+      - ${CLAUDE_HOST_DIR:-${HOME:-.}/.claude}:/home/folio/.claude
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

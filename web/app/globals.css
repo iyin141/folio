@@ -184,3 +184,9 @@ mark.cited { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* Beta notice: neutral, not accent (accent is for primary actions and live states only). */
+.beta-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--border); background: var(--muted-fill); color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+.beta-tag { font-family: var(--f-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink);
+  border: 1px solid var(--border-em); border-radius: 999px; padding: 2px 8px; }

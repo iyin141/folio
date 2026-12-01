@@ -35,7 +35,7 @@ FROM runtime AS api
 EXPOSE 8000
 CMD ["uvicorn", "folio.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
 
-# The worker is the only container that calls Claude (headless `claude -p`).
+# Claude (headless `claude -p`) runs here; compose also runs the API from this image, since /ask calls the reader in-process.
 # Node is copied from the official image (apt-free); the CLI version is pinned (host CLI here: 2.1.305).
 FROM runtime AS worker
 USER root

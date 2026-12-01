@@ -24,8 +24,8 @@ def test_catalog_parse_and_select():
 
 
 def test_candidate_urls():
-    assert g.candidate_urls(12345, "https://m/")[0] == "https://m/1/2/3/4/12345/12345-0.txt"
-    assert g.candidate_urls(5, "https://m")[0] == "https://m/0/5/5-0.txt"
+    assert g.candidate_urls(12345, "https://m/")[:2] == ["https://m/cache/epub/12345/pg12345.txt", "https://m/1/2/3/4/12345/12345-0.txt"]
+    assert g.candidate_urls(5, "https://m")[1] == "https://m/0/5/5-0.txt"
 
 
 class Server:
@@ -101,3 +101,16 @@ def test_required_ids_from_eval_cache(tmp_path):
     assert g.required_ids_from_eval_cache(tmp_path) == [55]
     f = tmp_path / "ids.txt"; f.write_text("7\n8, 9")
     assert g.read_id_file(f) == [7, 8, 9]
+
+
+def test_firecrawl_downloader(tmp_path):
+    def server(req):
+        body = req.read().decode()
+        if "missing" in body:
+            return httpx.Response(200, json={"success": True, "data": {"rawHtml": "Not Found", "metadata": {"statusCode": 404}}})
+        return httpx.Response(200, json={"success": True, "data": {"rawHtml": "Title: X body", "metadata": {"statusCode": 200}}})
+    d = g.FirecrawlDownloader("http://fc/", httpx.Client(transport=httpx.MockTransport(server)), min_interval=0)
+    assert d.fetch("https://m/ok.txt", tmp_path / "a.txt") and (tmp_path / "a.txt").read_text() == "Title: X body"
+    assert d.fetch("https://m/missing.txt", tmp_path / "b.txt") is False
+    with pytest.raises(g.TooLarge):
+        d.fetch("https://m/ok.txt", tmp_path / "c.txt", max_bytes=3)
