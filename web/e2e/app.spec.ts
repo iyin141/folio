@@ -62,8 +62,7 @@ test("ask flow: routing, passages, streamed answer, citation opens highlighted p
 test("ask: compare two methods side by side", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Use an example" }).click();
-  await page.getByText("Advanced: method and budget").click();
-  await page.getByLabel("Compare with").check();
+  await page.getByLabel("Compare with").selectOption("hybrid");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.locator("section[data-phase]")).toHaveCount(2);
   await expect(page.locator("section[data-phase]").nth(1).getByTestId("answer")).toBeVisible({ timeout: 15_000 });

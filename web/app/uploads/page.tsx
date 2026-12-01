@@ -1,7 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import DataTable from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
@@ -82,7 +82,7 @@ export default function UploadsPage() {
                 <label className="label-mono lbl" htmlFor="url">Or a link to a page</label>
                 <input id="url" className="input" type="url" inputMode="url" placeholder="https://example.org/some-text" value={url} onChange={(e) => setUrl(e.target.value)} />
               </div>
-              <button className="btn primary" type="submit" disabled={!url.trim() || add.isPending || !lim}>Add link</button>
+              <Button variant="primary" type="submit" disabled={!url.trim() || add.isPending || !lim}>Add link</Button>
             </form>
           )}
           {session.data && lim && (
@@ -118,14 +118,14 @@ export default function UploadsPage() {
                       {confirm === u.id ? (
                         <div className="row" style={{ gap: 6 }}>
                           <span>Delete this?</span>
-                          <button className="btn sm" onClick={() => del.mutate(u.id)} disabled={del.isPending}>Yes, delete</button>
-                          <button className="btn sm" onClick={() => setConfirm(null)}>Keep it</button>
+                          <Button sm variant="primary" onClick={() => del.mutate(u.id)} disabled={del.isPending}>Yes, delete</Button>
+                          <Button sm onClick={() => setConfirm(null)}>Keep it</Button>
                         </div>
                       ) : (
                         <div className="row" style={{ gap: 6 }}>
-                          {u.status === "ready" && u.book_id != null && <Link className="btn sm" href={`/books/${u.book_id}`}>Open</Link>}
-                          {u.status === "ready" && u.book_id != null && <Link className="btn sm" href={`/?book=${u.book_id}`}>Ask</Link>}
-                          <button className="btn sm" onClick={() => setConfirm(u.id)}>Delete</button>
+                          {u.status === "ready" && u.book_id != null && <Button sm href={`/books/${u.book_id}`}>Open</Button>}
+                          {u.status === "ready" && u.book_id != null && <Button sm href={`/?book=${u.book_id}`}>Ask</Button>}
+                          <Button sm variant="ghost" onClick={() => setConfirm(u.id)}>Delete</Button>
                         </div>
                       )}
                     </td>
