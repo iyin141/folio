@@ -36,7 +36,7 @@ const REAL: [number, string, string, number, number][] = [
   [1524, "Hamlet", "Shakespeare, William", 1603, 9], [219, "Heart of Darkness", "Conrad, Joseph", 1899, 10],
 ];
 export const REAL_BOOKS: Book[] = REAL.map(([id, title, author, year, s]) => ({
-  id, gutenberg_id: id, title, author, year, subjects: [SUBJECTS[s]], n_tokens: 60000 + (id % 7) * 21000, n_chunks: 90 + (id % 11) * 31,
+  id, gutenberg_id: id, title, author, year, subjects: [SUBJECTS[s]], n_tokens: 60000 + (id % 7) * 21000, n_chunks: 90 + (id % 11) * 31, uploaded: false,
 }));
 
 const FIRST = ["Margaret", "Edmund", "Clara", "Julian", "Harriet", "Nathaniel", "Lucinda", "Silas", "Theodora", "Ambrose"];
@@ -48,7 +48,7 @@ export function bookFor(id: number): Book {
   return {
     id, gutenberg_id: id, title: `The ${NOUNS[Math.floor(r() * 10)]} of ${FIRST[Math.floor(r() * 10)]} ${NOUNS[Math.floor(r() * 10)]}`,
     author: `${["Ashdown", "Whitlock", "Pemberton", "Larkin", "Vance"][Math.floor(r() * 5)]}, ${FIRST[Math.floor(r() * 10)]}`,
-    year: 1800 + Math.floor(r() * 120), subjects: [SUBJECTS[Math.floor(r() * SUBJECTS.length)]], n_tokens: 50000 + Math.floor(r() * 90000), n_chunks: 80 + Math.floor(r() * 200),
+    year: 1800 + Math.floor(r() * 120), subjects: [SUBJECTS[Math.floor(r() * SUBJECTS.length)]], n_tokens: 50000 + Math.floor(r() * 90000), n_chunks: 80 + Math.floor(r() * 200), uploaded: false,
   };
 }
 
@@ -104,9 +104,9 @@ export function bookDetail(id: number): BookDetail {
 // ---- /ask ----
 const ALIAS: Record<number, string> = { 1342: "elizabeth bennet darcy proposal", 2701: "whale ahab ishmael", 345: "vampire count", 84: "monster creature victor" };
 const STOP = new Set("the a an of to and in is why what who how does did do for with on at by from his her their it as was were be".split(" "));
-export function routeBooks(q: string, only?: number | null): { books: BookHit[]; chosen: number[] } {
+export function routeBooks(q: string, only?: number | null, pool: Book[] = REAL_BOOKS): { books: BookHit[]; chosen: number[] } {
   const words = q.toLowerCase().match(/[a-z']+/g)?.filter((w) => !STOP.has(w)) ?? [];
-  const scored = REAL_BOOKS.map((b) => {
+  const scored = pool.map((b) => {
     const hay = `${b.title} ${b.author} ${ALIAS[b.id] ?? ""}`.toLowerCase();
     const lex = words.reduce((s, w) => s + (hay.includes(w) ? 1 : 0), 0);
     const jitter = rng(b.id + q.length * 13)() * 0.35;
@@ -126,8 +126,8 @@ function chunkAt(bookId: number, k: number): Chunk {
   return { book_id: bookId, chapter_idx: ch.idx, chunk_idx: Math.floor(start / 800), start_char: start, end_char: end, text: text.slice(start, end) };
 }
 
-export function buildAsk(q: string, bookId?: number | null, method?: string | null, budget?: string | null) {
-  const routing = routeBooks(q, bookId);
+export function buildAsk(q: string, bookId?: number | null, method?: string | null, budget?: string | null, books: Book[] = REAL_BOOKS) {
+  const routing = routeBooks(q, bookId, books);
   const seed = q.length * 17 + (method?.length ?? 0) * 3 + (budget === "8k" ? 5 : budget === "2k" ? 2 : 0);
   const r = rng(seed + 3);
   const n = budget === "8k" ? 8 : budget === "2k" ? 4 : 6;

@@ -9,7 +9,8 @@ Open it at **http://localhost:8180** (local Docker) or the VM address.
 
 | Page | What it does | What you need |
 |---|---|---|
-| **Ask** (`/`) | Type a question, pick one book or the whole library, press Ask. The answer streams in. Each `[E1]` chip is one passage the answer used; click it to open the passage in the side sheet. The trace below the answer shows how retrieval found the passages and how long it took. | Indexed books, and a Claude login for the reader (see below) |
+| **Ask** (`/`) | Type a question, pick one book or the whole library, choose where to search (Library, My uploads or Both), press Ask. The answer streams in. Each `[E1]` chip is one passage the answer used; click it to open the passage in the side sheet. The trace below the answer shows how retrieval found the passages and how long it took. | Indexed books, and a Claude login for the reader (see below) |
+| **My uploads** (`/uploads`) | Drop a file (`.txt`, `.epub`, `.pdf`, `.docx`) or paste a link. It is read and indexed, then you can open it or ask about it (it shows on Books and in the Ask picker as "yours"). Only this browser sees your uploads, and they are deleted after a few days. A daily answer limit applies per browser; when it is reached, Ask still shows the passages. | The upload service; links also need Firecrawl |
 | **Books** (`/books`) | Every indexed book with its author, size and chunk count. Click one to open the reader. | Indexed books |
 | **Reader** (`/books/<id>`) | The book's chapters and text. Cited passages are highlighted. | Indexed books |
 | **Galaxy** (`/galaxy`) | A map of the library: each dot is a book, and books with similar subjects sit near each other. | `galaxy.json`, built on the VM (VM_RUNBOOK step "galaxy"). Empty until then. |

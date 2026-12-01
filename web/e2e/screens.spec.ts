@@ -3,7 +3,7 @@ import { test } from "@playwright/test";
 // Review screenshots: every page, dark and light, at 1280 and 375. Run with SHOTS=1 (skipped otherwise).
 test.skip(!process.env.SHOTS, "set SHOTS=1 to capture review screenshots");
 
-const PAGES: [string, string][] = [["/", "ask"], ["/books", "books"], ["/books/1342?start=2000&end=2400", "reader"], ["/galaxy", "galaxy"], ["/eval", "eval"], ["/about", "about"]];
+const PAGES: [string, string][] = [["/", "ask"], ["/books", "books"], ["/uploads", "uploads"], ["/books/1342?start=2000&end=2400", "reader"], ["/galaxy", "galaxy"], ["/eval", "eval"], ["/about", "about"]];
 
 for (const [w, h] of [[1280, 900], [375, 800]]) {
   for (const theme of ["dark", "light"]) {

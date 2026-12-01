@@ -1,4 +1,4 @@
-import type { AskEvent, AskRequest, BookDetail, BookList, Galaxy, Leaderboard, Passage, RunDetail, RunSummary, SearchResult } from "./types";
+import type { AskEvent, AskRequest, BookDetail, BookList, Galaxy, Leaderboard, Passage, RunDetail, RunSummary, SearchResult, SessionInfo, Upload } from "./types";
 
 // NEXT_PUBLIC_MOCK=1 serves the in-app mock at /mock; otherwise NEXT_PUBLIC_API_URL (default /api, the nginx path).
 export const MOCK = process.env.NEXT_PUBLIC_MOCK === "1";
@@ -11,7 +11,18 @@ async function get<T>(path: string, params?: Record<string, string | number | nu
   return res.json();
 }
 
+async function send<T>(path: string, init: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, init);
+  if (!res.ok) throw new Error(`${res.status} ${(await res.json().catch(() => ({ detail: res.statusText }))).detail ?? res.statusText}`);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
 export const api = {
+  session: () => get<SessionInfo>("/session"),
+  uploads: () => get<Upload[]>("/uploads"),
+  uploadFile: (file: File) => { const f = new FormData(); f.append("file", file); return send<Upload>("/uploads", { method: "POST", body: f }); },
+  uploadUrl: (url: string) => send<Upload>("/uploads/url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) }),
+  deleteUpload: (id: string) => send<void>(`/uploads/${encodeURIComponent(id)}`, { method: "DELETE" }),
   books: (offset = 0, limit = 50) => get<BookList>("/books", { offset, limit }),
   book: (id: number) => get<BookDetail>(`/books/${id}`),
   passage: (id: number, start: number, end: number) => get<Passage>(`/books/${id}/passage`, { start, end }),
@@ -26,7 +37,7 @@ export const api = {
 export async function* askStream(req: AskRequest, signal?: AbortSignal): AsyncGenerator<AskEvent> {
   const res = await fetch(`${API_BASE}/ask`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req), signal });
   if (!res.ok || !res.body) {
-    yield { event: "error", message: `${res.status} ${(await res.json().catch(() => ({ detail: res.statusText }))).detail ?? res.statusText}` };
+    yield { event: "error", code: null, message: `${res.status} ${(await res.json().catch(() => ({ detail: res.statusText }))).detail ?? res.statusText}` };
     return;
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
