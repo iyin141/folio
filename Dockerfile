@@ -35,16 +35,16 @@ FROM runtime AS api
 EXPOSE 8000
 CMD ["uvicorn", "folio.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
 
+# The pinned Claude CLI, in its own stage so code changes never re-run the npm download (host CLI here: 2.1.305).
+FROM node:22-slim AS claude-cli
+RUN npm config set fetch-retries 10 && npm install -g @anthropic-ai/claude-code@2.1.305 && claude --version
+
 # Claude (headless `claude -p`) runs here; compose also runs the API from this image, since /ask calls the reader in-process.
-# Node is copied from the official image (apt-free); the CLI version is pinned (host CLI here: 2.1.305).
 FROM runtime AS worker
 USER root
-COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
-COPY --from=node:22-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
- && npm config set fetch-retries 10 \
- && npm install -g @anthropic-ai/claude-code@2.1.305 \
- && claude --version
+COPY --from=claude-cli /usr/local/bin/node /usr/local/bin/node
+COPY --from=claude-cli /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe /usr/local/bin/claude && claude --version
 USER 1000:1000
 ENV CLAUDE_CONFIG_DIR=/home/folio/.claude
 CMD ["celery", "-A", "folio.worker", "worker", "-Q", "ingest,embed,eval,uploads", "--concurrency", "2", "--loglevel", "INFO", "-B", "-s", "/tmp/celerybeat-schedule"]
