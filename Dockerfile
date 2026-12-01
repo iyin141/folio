@@ -47,4 +47,4 @@ RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && claude --version
 USER 1000:1000
 ENV CLAUDE_CONFIG_DIR=/home/folio/.claude
-CMD ["celery", "-A", "folio.worker", "worker", "-Q", "ingest,embed,eval", "--concurrency", "2", "--loglevel", "INFO"]
+CMD ["celery", "-A", "folio.worker", "worker", "-Q", "ingest,embed,eval,uploads", "--concurrency", "2", "--loglevel", "INFO", "-B", "-s", "/tmp/celerybeat-schedule"]

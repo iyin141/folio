@@ -14,7 +14,7 @@ class FakeRetriever:
     def __init__(self, rerank=False):
         self.rerank, self.calls = rerank, []
 
-    def retrieve(self, question, method: MethodConfig, book_id=None):
+    def retrieve(self, question, method: MethodConfig, book_id=None, owner=None):
         self.calls.append((question, method, book_id))
         kw = {"rerank": 0.9} if self.rerank else {}
         return RetrievalResult(

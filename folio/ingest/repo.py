@@ -17,13 +17,16 @@ class BookRecord(BaseModel):
     status: str                  # "indexed" | "failed"
     chapters: list[Chapter] = []
     info: dict = {}
+    owner: str | None = None     # session owner key for an upload; None = shared library
 
 
 class BookRepo(Protocol):
     def save(self, rec: BookRecord, text: str) -> None: ...
     def get(self, book_id: int) -> BookRecord | None: ...
-    def list(self, offset: int = 0, limit: int = 50) -> tuple[list[Book], int]: ...
+    def list(self, offset: int = 0, limit: int = 50, owner: str | None = None) -> tuple[list[Book], int]: ...
     def text(self, book_id: int) -> str | None: ...
+    def delete(self, book_id: int) -> None: ...
+    # list(owner=None) = shared library only; list(owner=key) = shared library plus that owner's uploads.
 
 
 class JsonRepo:
@@ -41,9 +44,14 @@ class JsonRepo:
         p = self.meta / f"{book_id}.json"
         return BookRecord.model_validate_json(p.read_text("utf-8")) if p.exists() else None
 
-    def list(self, offset: int = 0, limit: int = 50) -> tuple[list[Book], int]:
-        ids = sorted(int(p.stem) for p in self.meta.glob("*.json"))
-        return [self.get(i).book for i in ids[offset:offset + limit]], len(ids)
+    def list(self, offset: int = 0, limit: int = 50, owner: str | None = None) -> tuple[list[Book], int]:
+        recs = [self.get(i) for i in sorted(int(p.stem) for p in self.meta.glob("*.json"))]
+        books = [r.book for r in recs if r.owner is None or r.owner == owner]
+        return books[offset:offset + limit], len(books)
+
+    def delete(self, book_id: int) -> None:
+        (self.texts / f"{book_id}.txt").unlink(missing_ok=True)
+        (self.meta / f"{book_id}.json").unlink(missing_ok=True)
 
     def text(self, book_id: int) -> str | None:
         p = self.texts / f"{book_id}.txt"

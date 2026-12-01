@@ -27,7 +27,8 @@ class FakeOracleRetriever:
     def __init__(self, questions: list[Question]):
         self.by_q = {q.question: q for q in questions}
 
-    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None) -> RetrievalResult:
+    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None,
+                 owner: str | None = None) -> RetrievalResult:
         q = self.by_q[question]
         gid = q.gold_gutenberg_id or 0
         books = [BookHit(book=Book(id=gid, gutenberg_id=gid or None, title=f"Book {gid}"), score=1.0)]
@@ -44,7 +45,8 @@ class FakeNoiseRetriever:
     def __init__(self, questions: list[Question]):
         pass
 
-    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None) -> RetrievalResult:
+    def retrieve(self, question: str, method: MethodConfig, book_id: int | None = None,
+                 owner: str | None = None) -> RetrievalResult:
         books = [BookHit(book=Book(id=9, gutenberg_id=999_999, title="Wrong"), score=1.0)]
         hits = [Hit(chunk=_chunk(9, i, f"unrelated text {i}"), score=0.5) for i in range(3)]
         return RetrievalResult(routed_books=books, hits=hits, timings_ms={"retrieve": 2.0})

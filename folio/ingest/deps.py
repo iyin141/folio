@@ -28,10 +28,18 @@ def get_repo() -> BookRepo:
 
 
 @lru_cache
-def get_retriever() -> Retriever:
-    from .embed import FastEmbedEmbedder
+def get_qdrant():
     from .index import make_client
+    return make_client(url=os.getenv("QDRANT_URL"), path=None if os.getenv("QDRANT_URL") else f"{DATA_DIR}/qdrant")
+
+
+@lru_cache
+def get_embedder():
+    from .embed import FastEmbedEmbedder
+    return FastEmbedEmbedder(cache_dir=os.getenv("FOLIO_MODEL_CACHE"), local_files_only=os.getenv("HF_HUB_OFFLINE") == "1")
+
+
+@lru_cache
+def get_retriever() -> Retriever:
     from .search import QdrantRetriever
-    client = make_client(url=os.getenv("QDRANT_URL"), path=None if os.getenv("QDRANT_URL") else f"{DATA_DIR}/qdrant")
-    return QdrantRetriever(client, FastEmbedEmbedder(cache_dir=os.getenv("FOLIO_MODEL_CACHE"),
-                                                     local_files_only=os.getenv("HF_HUB_OFFLINE") == "1"))
+    return QdrantRetriever(get_qdrant(), get_embedder())

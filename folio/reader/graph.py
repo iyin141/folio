@@ -15,11 +15,14 @@ from folio.contracts import (Answer, AskEvent, AskRequest, CitationsEvent, Error
                              Reader, RerankEvent, RetrievalEvent, RetrievalResult, Retriever, RoutingEvent,
                              TokenEvent)
 
+from folio.uploads.caps import RateLimited  # noqa: E402
+
 DEFAULT_METHOD = "two-stage"
 
 
 class AskState(TypedDict, total=False):
     request: AskRequest
+    owner: str | None
     method: MethodConfig
     result: RetrievalResult
     evidence: list[Evidence]
@@ -43,7 +46,9 @@ def build_graph(retriever: Retriever, reader: Reader,
     def retrieve(state: AskState) -> AskState:
         req, emit = state["request"], get_stream_writer()
         method = resolve_method(req.method, req.budget)
-        result = retriever.retrieve(req.question, method, req.book_id)
+        owner = state.get("owner")        # only passed when set, so a retriever without uploads keeps working
+        result = (retriever.retrieve(req.question, method, req.book_id, owner=owner) if owner is not None
+                  else retriever.retrieve(req.question, method, req.book_id))
         emit(RoutingEvent(books=result.routed_books, chosen=[b.book.id for b in result.routed_books]))
         emit(RetrievalEvent(hits=result.hits))
         if any(h.rerank is not None for h in result.hits):
@@ -81,9 +86,12 @@ def build_graph(retriever: Retriever, reader: Reader,
     return g.compile()
 
 
-def ask_events(graph, request: AskRequest) -> Iterator[AskEvent]:
-    """Run the graph, yielding events as they happen; a failure becomes one ErrorEvent and the stream ends."""
+def ask_events(graph, request: AskRequest, owner: str | None = None) -> Iterator[AskEvent]:
+    """Run the graph, yielding events as they happen; a failure becomes one ErrorEvent and the stream ends.
+    owner: see folio.uploads.scope (None = shared library only)."""
     try:
-        yield from graph.stream({"request": request}, stream_mode="custom")
+        yield from graph.stream({"request": request, "owner": owner}, stream_mode="custom")
+    except RateLimited as e:
+        yield ErrorEvent(message=str(e), code="rate_limited")
     except Exception as e:  # noqa: BLE001 - surfaced to the client as an error event
         yield ErrorEvent(message=f"{type(e).__name__}: {e}")

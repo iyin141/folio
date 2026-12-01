@@ -22,11 +22,11 @@ class _LazyRetriever:
     def __init__(self):
         self._r = None
 
-    def retrieve(self, question, method, book_id=None):
+    def retrieve(self, question, method, book_id=None, owner=None):
         if self._r is None:
             from folio.retrieval.factory import build_retriever
             self._r = build_retriever()
-        return self._r.retrieve(question, method, book_id)
+        return self._r.retrieve(question, method, book_id, owner)
 
 
 def main() -> None:

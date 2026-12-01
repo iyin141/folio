@@ -95,12 +95,17 @@ All routes sit behind nginx at `/api` (http://localhost:8180/api/...).
 | Route | Use |
 |---|---|
 | `GET /health` | Service status (Postgres, Qdrant, Redis) |
-| `GET /books?offset=0&limit=50` | Indexed books |
-| `GET /books/{id}` | One book with its chapters |
+| `GET /books?offset=0&limit=50` | Indexed books, plus this session's ready uploads (`uploaded: true`) |
+| `GET /books/{id}` | One book with its chapters (`404` for another session's upload) |
 | `GET /books/{id}/passage?start=&end=` | The text between two character offsets (a hit's `start_char`/`end_char`) |
 | `GET /books/{id}/citations?start=&end=` | Citations and the text around them for that span |
 | `GET /search?q=...&book_id=...` | Retrieval only, no reader: ranked passages with scores |
-| `POST /ask` | `{"question": "...", "book_id": "..."}`; streams server-sent events (trace, tokens, final answer) |
+| `POST /ask` | `{"question": "...", "book_id": 123, "scope": "all"}`; streams server-sent events (trace, tokens, final answer). `scope`: `all` (library plus my uploads, default), `library`, `mine`. Past the daily answer cap the stream ends with `error` and `code: "rate_limited"` after the retrieval events |
+| `GET /session` | This browser's session: live uploads, uploads today, answers left today, and the limits |
+| `POST /uploads` | Multipart field `file` (`.txt`, `.epub`, `.pdf`, `.docx`); `202` with an `Upload` in status `queued` |
+| `POST /uploads/url` | `{"url": "https://..."}`; fetched by Firecrawl; `202` with an `Upload` |
+| `GET /uploads`, `GET /uploads/{id}` | This session's uploads, newest first; status goes `queued`, `fetching` (links), `reading`, `indexing`, `ready` or `failed` with a one-sentence `error` |
+| `DELETE /uploads/{id}` | `204`; removes the stored file, the book, its passages and its search points |
 | `GET /galaxy` | Points for the Galaxy page |
 | `GET /eval/runs`, `/eval/runs/{id}`, `/eval/leaderboard` | Benchmark results |
 | `GET /metrics` | Prometheus metrics |
@@ -115,6 +120,41 @@ curl -sN -X POST localhost:8180/api/ask -H 'Content-Type: application/json' -d '
 ```
 
 The full schema is at http://localhost:8180/api/docs.
+
+### Session uploads
+
+A browser gets an anonymous cookie (`folio_sid`, HttpOnly) on its first call to `/session` or `/uploads`. Uploads
+belong to that cookie only: another browser gets `404` for them on `/uploads/{id}`, `/books/{id}`, its passage and
+citations, and never sees them in `/books`, `/search`, `/ask` or routing. They never enter evals, the leaderboard or
+the Galaxy. Uploads and the cookie expire after `UPLOAD_TTL_DAYS`; a purge runs every hour. The server stores a hash
+of the cookie (the owner key), not the cookie itself.
+
+| Limit (env) | Default |
+|---|---|
+| `UPLOAD_MAX_BYTES` per file | 20 MB (`413` above it) |
+| `UPLOADS_PER_SESSION` live uploads | 10 (`429`) |
+| `UPLOADS_PER_DAY` new uploads per session per UTC day | 5 (`429`) |
+| `UPLOAD_TTL_DAYS` | 7 |
+| `ASKS_PER_SESSION_PER_DAY` Claude answers per session per UTC day | 20 |
+| `ASKS_GLOBAL_PER_DAY` Claude answers for everyone per UTC day | 300 |
+| `FIRECRAWL_BASE_URL` | compose: `http://host.docker.internal:3002`; empty turns links off (`503`) |
+
+Errors are `{"detail": "<one sentence>"}`: `400` unsupported or unreadable file, blocked or malformed link; `413`
+too large; `429` upload limit; `503` links off, or the counters (Redis) or the work queue are down. When Redis is
+down the limits fail closed: no answers and no uploads until it is back. A browser without a cookie shares one
+answer bucket with every other cookieless caller. Only answers that really reach Claude count toward the cap (not
+"no passages found").
+
+Links must be `http` or `https` on port 80 or 443, with no username or password, and the host must resolve only to
+public addresses (private, loopback, link-local, metadata and CGNAT ranges are refused, also on the page Firecrawl
+finally lands on). Firecrawl does its own DNS lookup, so run it where it cannot reach internal services.
+
+```bash
+curl -s -c jar -b jar localhost:8180/api/session
+curl -s -c jar -b jar -F file=@notes.pdf localhost:8180/api/uploads
+curl -s -c jar -b jar localhost:8180/api/uploads
+curl -sN -b jar -X POST localhost:8180/api/ask -H 'Content-Type: application/json' -d '{"question":"What does chapter 2 say?","scope":"mine"}'
+```
 
 ## When something looks wrong
 

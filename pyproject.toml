@@ -17,6 +17,7 @@ dependencies = [
     "langgraph==1.2.24",
     "langchain-core==1.8.5",
     "mcp==1.30.0",
+    "pypdf==5.4.0",
 ]
 
 [project.optional-dependencies]
