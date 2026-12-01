@@ -23,6 +23,7 @@
     "thinking-orbs": "^0.3.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
     "@playwright/test": "^1.65.1",
     "@types/node": "22",
     "@types/react": "19",

@@ -183,3 +183,54 @@ Never run `docker compose` against the live stacks (`-p folio`, `-p paperlens`) 
 projects (firecrawl, stock-index). No network calls in tests; no Claude calls at all (FakeRunner only).
 Before you report done: `PYTHONPATH=. ../../.venv/Scripts/python -m pytest` (run from your worktree; check `folio.__file__` points into it) and `cd web && pnpm install --offline && pnpm typecheck && pnpm test:e2e` all pass, lint is clean, and `docs/progress/<agent>.md` lists what was built, what
 was not, every deviation, and anything the orchestrator must do (dependencies, env, migration order).
+
+## Wave: UI v2 (2026-12-01)
+
+Docs: `docs/plans/ui-v2/UI_INTEGRATION_GUIDE.md` (what to build), `docs/plans/ui-v2/UI_KITS_PLAYBOOK.md` (which kit
+does which job), `docs/plans/ui-v2/SCREENS.md` (wireframes), `docs/plans/04_FOLIO_BOOKS_RAG_UI.md` (stack and pages,
+still the source of truth), `docs/CONTROL_ROOM_UI.md` (the current design system). Where they conflict, the
+decisions below win.
+
+### Orchestrator decisions for this wave
+1. **Wireframes are not exported yet** (`screens/` is empty and no Stitch zip is in Downloads; the user has been
+   asked). Build from the guide and plan 04 now. Keep regions and labels easy to reorder; a short alignment pass
+   follows when the wireframes arrive.
+2. **Control Room stays the base**: tokens, fonts, sidebar shell, dark default, the beta banner. Kits are restyled
+   to these tokens; flat fills, no gradients, glow or colour washes.
+3. **Accent (most specific doc wins, SCREENS.md):** burnt orange only on the primary action and active citations
+   (plus live progress such as the nav bar and orbs). Links and focus rings stay neutral (text primary), as in
+   CONTROL_ROOM_UI.
+4. **Kits:** Astryx: pin an exact version; try `astryx build`/`astryx template` at most twice; if it will not
+   install or run (it failed on this network before), build the layout by hand to the same structure and record
+   that in your progress file. Never use Astryx charts (ECharts stays). React Bits, Watermelon UI and Coconut UI:
+   copy source into `components/effects/`, `components/sections/`, `components/ui/` (as the playbook says), restyle
+   with tokens, and record each copied component's source URL and licence in your progress file. If a kit's site
+   or CLI cannot be reached, write the equivalent component by hand and record it. No new runtime packages: the
+   orchestrator already added `@axe-core/playwright` (dev); 3D uses the installed deck.gl (OrbitView). Need another
+   package? Write it under "Needs from orchestrator" and continue without it.
+5. **Keep everything that exists:** My uploads, Ask scope, rate-limit notice, beta banner, mock API, all current
+   e2e tests (update selectors only when the UI changes, never delete coverage).
+6. **Tests:** Playwright at 1440 px and 390 px for every page you own, `@axe-core/playwright` on each (no serious or
+   critical violations), reduced-motion respected. The orchestrator runs Lighthouse and the screenshot and Portfolio
+   handoff after the merge; agents do not touch the Portfolio repo or Firecrawl.
+
+| Agent | Branch | Worktree | Scope |
+|---|---|---|---|
+| V1 ask+reader | `folio/ui2-ask` | `folio/wt/ui2-ask` | Ask page (live trace with orb states, routing cards, passage cards with scores, streamed answer, citations, method switcher side by side, example questions, copy with citations, shareable URL per question, honest not-found, cost and latency), Reader, Books, My uploads restyle, the shared kit foundation (`components/ui/**` cards and buttons, `components/effects/**`), Sidebar, `app/globals.css`, `app/layout.tsx`, `lib/**` |
+| V2 galaxy+board | `folio/ui2-galaxy` | `folio/wt/ui2-galaxy` | Galaxy (hover, search fly-to, benchmark toggle, optional 3D point cloud with deck.gl, static mobile fallback), Leaderboard (sortable, failure filter, open trace, headline cards, tables become cards under 640 px), About (Watermelon sections), `components/sections/**`, components used only by those pages |
+
+Ownership: V1 owns the paths in its row plus `web/e2e/**` files it creates or already covering its pages; V2 owns
+`web/app/galaxy/**`, `web/app/eval/**`, `web/app/about/**`, `web/components/sections/**`, components used only by its
+pages, and its own new e2e files. V2 puts page styles in files next to its pages (`app/<page>/*.css` or CSS modules),
+not in `globals.css`; for a shared primitive it needs from `components/ui/`, it writes the need in its progress file
+and uses a local version. Mock: both may edit `web/lib/mock/**` and `web/app/mock/**` for their own routes only
+(V2: `/galaxy`, `/eval/*`); keep those edits small and separate. Orchestrator only: `package.json`,
+`pnpm-lock.yaml`, `docs/ORCHESTRATION.md`, `docs/plans/**`, `folio/contracts.py`, everything outside `web/`
+except `docs/progress/<agent>.md`.
+
+Rules as in the uploads wave: work only in your worktree, commit often with plain messages and no Co-Authored-By
+or Claude attribution, never merge/push/rebase or touch another worktree, never touch the live stacks, the Portfolio
+repo, Firecrawl or other compose projects, no network in tests. Done = `pnpm install --offline && pnpm typecheck &&
+pnpm test:e2e` (from `web/` in your worktree, `PW_CHANNEL=msedge`) all pass, plus
+`PYTHONPATH=. ../../.venv/Scripts/python -m pytest tests/api/test_contract.py` from the worktree root, and
+`docs/progress/<agent>.md` lists what was built, what was not, deviations, kit sources and licences, and needs.
