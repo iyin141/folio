@@ -48,7 +48,7 @@ test("upload a file and a link: statuses reach Ready, open, ask, delete", async 
   await expect(page.getByLabel("Limit to book")).toHaveValue(/100000000\d/);
   await page.getByRole("radio", { name: "My uploads" }).check();
   await page.getByRole("textbox", { name: "Question" }).fill("What is this about?");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByRole("button", { name: "Ask Folio", exact: true }).click();
   await expect(page.locator("section[data-phase]")).toHaveAttribute("data-phase", "done", { timeout: 20_000 });
   await expect(page.getByTestId("routing")).toContainText("yours");
 
@@ -93,7 +93,7 @@ test("links off: the field is replaced by a note", async ({ page, context }) => 
 test("rate-limited ask keeps the passages and shows the notice", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("textbox", { name: "Question" }).fill("What is the limit of Darcy's pride?");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByRole("button", { name: "Ask Folio", exact: true }).click();
   await expect(page.getByTestId("rate-limited")).toHaveText("Daily answer limit reached for this browser. Search results are shown; answers resume tomorrow.");
   await expect(page.getByTestId("passages").locator("li").first()).toBeVisible();
   await expect(page.getByTestId("answer")).toHaveCount(0);

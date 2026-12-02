@@ -19,3 +19,15 @@
   .cards-m .table tr:hover td { background: transparent; }
   .cards-m td:last-child .btn { margin-left: auto; }
 }
+
+/* wireframe: Rank and Method stay put while the metrics scroll sideways; the clicked row is outlined */
+.table.sticky th:first-child, .table.sticky td:first-child { min-width: 56px; }
+.table.sticky th:nth-child(2), .table.sticky td:nth-child(2) { position: sticky; left: 56px; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
+[data-testid="lb-table"] tbody tr { cursor: pointer; }
+[data-testid="lb-table"] tbody tr[data-hl="true"] td { background: var(--hover); }
+[data-testid="lb-table"] tbody tr:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (max-width: 640px) {
+  .lb-headline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards-m td.rk { display: none; }
+  .cards-m td:nth-child(2) { position: static; box-shadow: none; }
+}

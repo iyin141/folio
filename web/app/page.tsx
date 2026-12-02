@@ -2,10 +2,11 @@
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import AskRun from "@/components/AskRun";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import Chip from "@/components/ui/Chip";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
 import PageHeader from "@/components/ui/PageHeader";
@@ -39,6 +40,7 @@ function Ask() {
   const [method, setMethod] = useState(sp.get("method") ?? "two-stage");
   const [method2, setMethod2] = useState(sp.get("cmp") ?? "");   // "" = no comparison
   const [budget, setBudget] = useState<Budget>(asBudget(sp.get("budget")));
+  const qRef = useRef<HTMLTextAreaElement>(null);
   const [shared, setShared] = useState<"" | "ok" | "fail">("");
   const books = useQuery({ queryKey: ["books"], queryFn: () => api.books(0, 500) });
   const emptyLibrary = books.isSuccess && books.data.total === 0;
@@ -61,6 +63,12 @@ function Ask() {
     try { const p = JSON.parse(localStorage.getItem(PREFS) ?? "{}"); if (p.scope) setScope(asScope(p.scope)); if (p.book) setBookId(String(p.book)); } catch { /* no storage */ }
   }, [sp]);
   useEffect(() => { try { localStorage.setItem(PREFS, JSON.stringify({ book: picked || bookId, scope })); } catch { /* no storage */ } }, [picked, bookId, scope]);
+
+  useEffect(() => {   // Ctrl/Cmd+K focuses the question box (wireframe)
+    const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); qRef.current?.focus(); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
 
   const run = (text: string) => {
     const question = text.trim();
@@ -85,11 +93,20 @@ function Ask() {
           No books have been ingested yet, so there is nothing to ask. Once the ingest pipeline has run, questions will route to the books it holds.
         </EmptyState>
       )}
-      <Panel label="Your question">
+      <Panel label="Question and scope" action={<span className="label-mono">Ctrl+K to focus</span>}>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); run(q); }} aria-label="Ask a question">
-          <div>
-            <label className="label-mono lbl" htmlFor="q">Question</label>
-            <textarea id="q" className="textarea" value={q} onChange={(e) => setQ(e.target.value)} placeholder={EXAMPLE} />
+          <div className="ask-input">
+            <div>
+              <label className="label-mono lbl" htmlFor="q">Question</label>
+              <textarea id="q" ref={qRef} className="textarea" value={q} onChange={(e) => setQ(e.target.value)} placeholder={EXAMPLE} />
+              <div className="muted ask-count">{q.length} chars</div>
+            </div>
+            <Button variant="primary" type="submit" aria-label="Ask Folio" disabled={!q.trim() || emptyLibrary}>Ask Folio →</Button>
+          </div>
+          <div className="scope-pills" role="group" aria-label="Current scope" data-testid="scope-pills">
+            <Chip mono>{`Scope: ${picked ? "1 book" : `${scope === "all" ? "all" : scope === "library" ? "library" : "my uploads"} ${books.data ? visible.length.toLocaleString() : "..."} books`}`}</Chip>
+            <Chip mono>{`Retrieval: ${method}`}</Chip>
+            <Chip mono>{`Budget: ${budget}`}</Chip>
           </div>
           <div className="row ask-controls">
             <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
@@ -125,7 +142,6 @@ function Ask() {
           </div>
           <div className="row">
             <Button variant="ghost" onClick={() => setQ(EXAMPLE)}>Use an example</Button>
-            <Button variant="primary" type="submit" disabled={!q.trim() || emptyLibrary}>Ask</Button>
             {runs.length > 0 && <Button variant="ghost" onClick={share} data-testid="copy-link">{shared === "ok" ? "Link copied" : shared === "fail" ? "Copy failed" : "Copy link to this question"}</Button>}
           </div>
         </form>
