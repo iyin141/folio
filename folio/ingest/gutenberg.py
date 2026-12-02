@@ -273,9 +273,12 @@ GUTENDEX_URL = "https://gutendex.com/books/?languages=en"
 
 
 def fetch_downloads(n: int, client: httpx.Client | None = None, url: str = GUTENDEX_URL, min_interval: float = 1.0,
-                    retries: int = 5, sleep: Callable[[float], None] = time.sleep) -> dict[int, int]:
-    """Top-n English books as {id: download_count}, following Gutendex's `next` links (32 per page)."""
-    client, out = client or httpx.Client(timeout=60, headers={"User-Agent": UA}), {}
+                    retries: int = 10, sleep: Callable[[float], None] = time.sleep) -> dict[int, int]:
+    """Top-n English books as {id: download_count}, following Gutendex's `next` links (32 per page).
+
+    Gutendex computes an uncached page slowly (measured on the VM: 118 s, or a 503 after 58 s) and serves it in
+    well under a second once cached, so a long timeout and patient retries get through."""
+    client, out = client or httpx.Client(timeout=180, headers={"User-Agent": UA}), {}
     while url and len(out) < n:
         for attempt in range(retries):
             try:
@@ -287,7 +290,7 @@ def fetch_downloads(n: int, client: httpx.Client | None = None, url: str = GUTEN
             except httpx.HTTPError:
                 if attempt == retries - 1:
                     raise
-                sleep(2 ** attempt)
+                sleep(min(60, 5 * 2 ** attempt))
         page = r.json()
         for b in page["results"]:
             out[int(b["id"])] = int(b.get("download_count") or 0)
