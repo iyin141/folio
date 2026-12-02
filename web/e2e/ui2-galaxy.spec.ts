@@ -83,6 +83,30 @@ test.describe("galaxy desktop", () => {
     expect(errors).toEqual([]);
   });
 
+  test("zoom buttons move the camera; a click locks the inspector with three neighbours", async ({ page }) => {
+    const errors = watchConsole(page);
+    await page.goto("/galaxy");
+    const g = page.getByTestId("galaxy");
+    await expect(g.locator("canvas")).toBeVisible();
+    await page.waitForTimeout(800);
+    const cam = async () => Number((await g.getAttribute("data-camera"))!.split(",")[2]);
+    const z0 = await cam();
+    await page.getByRole("button", { name: "+ Zoom" }).click();
+    await expect.poll(cam).toBeGreaterThan(z0);
+    await page.getByRole("button", { name: "Reset camera" }).click();
+    await expect.poll(cam).toBeCloseTo(z0, 1);
+    await expect(page.getByTestId("gx-inspector")).toHaveCount(0);
+    await page.getByLabel("Find a book or author").fill("moby");
+    await page.getByTestId("gx-results").getByRole("button").first().click();
+    const ins = page.getByTestId("gx-inspector");
+    await expect(ins).toContainText("Moby");
+    await expect(ins.getByRole("link", { name: "Ask this book →" })).toHaveAttribute("href", /\/\?book=\d+/);
+    await expect(ins.getByRole("link", { name: "Open in Reader" })).toBeVisible();
+    await expect(ins).toContainText("Nearest on the map");
+    await expect(g).not.toHaveAttribute("data-selected", "");
+    expect(errors).toEqual([]);
+  });
+
   test("5,000 points render in 2D and 3D without errors", async ({ page, context }) => {
     const errors = watchConsole(page);
     await context.addCookies([{ name: "mock-galaxy-n", value: "5000", url: "http://localhost:3010" }]);
@@ -130,6 +154,8 @@ test.describe("leaderboard", () => {
     const errors = watchConsole(page);
     await page.goto("/eval");
     await expect(page.getByTestId("headline").locator(".stat")).toHaveCount(4);
+    await expect(page.getByTestId("headline")).toContainText("Top system");
+    await expect(page.getByTestId("headline")).toContainText("Evaluated queries");
     const table = page.getByTestId("lb-table");
     const first = () => table.locator("tbody tr").first().getAttribute("data-method");
     await table.getByRole("button", { name: "p50 latency (ms)" }).click();
@@ -141,6 +167,11 @@ test.describe("leaderboard", () => {
     await expect(table.locator("tbody tr")).toHaveCount(8);
     await page.getByLabel("Token budget").selectOption("4k");
 
+    await expect(table.locator("thead th").first()).toHaveText("Rank");   // wireframe: Rank, then Method
+    const row = table.locator("tbody tr").nth(2);
+    await row.click();
+    await expect(row).toHaveAttribute("data-hl", "true");
+    await expect(page.getByText(/highlighted: /)).toBeVisible();
     await page.getByLabel("Failure type").selectOption("reader error");
     await expect(page.getByTestId("fail-table").locator('tbody tr[data-label="reader error"]').first()).toBeVisible();
     const labels = await page.getByTestId("fail-table").locator("tbody tr[data-label]").evaluateAll((els) => els.map((e) => e.getAttribute("data-label")));

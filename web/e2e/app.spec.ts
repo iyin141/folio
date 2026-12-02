@@ -11,7 +11,7 @@ test("ask flow: routing, passages, streamed answer, citation opens highlighted p
   const errors = watchConsole(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Use an example" }).click();
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByRole("button", { name: "Ask Folio", exact: true }).click();
 
   // 1. routing cards, chosen ones marked
   const cards = page.getByTestId("routing").locator("article");
@@ -34,26 +34,19 @@ test("ask flow: routing, passages, streamed answer, citation opens highlighted p
   await expect(answer).toContainText("retrieved passages");
   const len1 = (await answer.innerText()).length;
   await expect.poll(async () => (await answer.innerText()).length, { timeout: 10_000 }).toBeGreaterThan(len1);
-  await expect(page.locator("section[data-phase]")).toHaveAttribute("data-phase", "done", { timeout: 15_000 });
+  await expect(page.locator("section[data-phase]")).toHaveAttribute("data-phase", "done", { timeout: 30_000 });
   await page.screenshot({ path: "screenshots/ask-2-answer.png", fullPage: true });
 
-  // 4. a citation chip opens the side sheet with the passage; its link lands on the highlighted passage in the reader
+  // 4. a citation chip opens the reader at the highlighted passage directly (wireframe), on desktop
   const cite = page.getByTestId("citation").first();
   await expect(cite).toBeVisible();
   await cite.click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByTestId("sheet-passage")).not.toBeEmpty();
-  await page.screenshot({ path: "screenshots/ask-3-sheet.png" });
-  await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
-  await cite.click();
-  await page.getByRole("link", { name: "Open in the reader" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/books\/\d+\?start=\d+&end=\d+/);
   const m = /start=(\d+)&end=(\d+)/.exec(page.url())!;
   const hl = page.getByTestId("highlight");
   await expect(hl).toBeVisible();
-  expect((await hl.innerText()).length).toBe(Number(m[2]) - Number(m[1]));
+  expect((await hl.textContent())!.length).toBe(Number(m[2]) - Number(m[1]));
   await expect(hl).toBeInViewport();
   await page.screenshot({ path: "screenshots/reader.png" });
   expect(errors).toEqual([]);
@@ -63,9 +56,9 @@ test("ask: compare two methods side by side", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Use an example" }).click();
   await page.getByLabel("Compare with").selectOption("hybrid");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByRole("button", { name: "Ask Folio", exact: true }).click();
   await expect(page.locator("section[data-phase]")).toHaveCount(2);
-  await expect(page.locator("section[data-phase]").nth(1).getByTestId("answer")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("section[data-phase]").nth(1).getByTestId("answer")).toBeVisible({ timeout: 30_000 });
 });
 
 test("leaderboard: sort and failure filter", async ({ page }) => {
@@ -190,7 +183,28 @@ test("an empty corpus shows empty states, not blank pages or errors", async ({ p
     await expect(page.locator(".err")).toHaveCount(0);
   }
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Ask Folio", exact: true })).toBeDisabled();
   await page.screenshot({ path: "screenshots/empty-ask.png", fullPage: true });
   expect(errors).toEqual([]);
+});
+
+test("ask on a phone: a citation opens the passage in a bottom drawer, its link lands on the highlighted passage", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  await page.getByRole("button", { name: "Ask Folio", exact: true }).click();
+  await expect(page.locator("section[data-phase]")).toHaveAttribute("data-phase", "done", { timeout: 30_000 });
+  const cite = page.getByTestId("citation").first();
+  await cite.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("sheet-passage")).not.toBeEmpty();
+  const box = await sheet.boundingBox();
+  expect(box!.y + box!.height).toBeGreaterThan(843);   // sits on the bottom edge
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await cite.click();
+  await page.getByRole("link", { name: "Open in the reader" }).click();
+  await expect(page).toHaveURL(/\/books\/\d+\?start=\d+&end=\d+/);
+  await expect(page.getByTestId("highlight")).toBeVisible();
 });

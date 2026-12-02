@@ -21,7 +21,7 @@ for (const [w, h] of [[1280, 900], [375, 800]]) {
       // a finished ask run, then its citation sheet
       await page.goto("/");
       await page.getByRole("button", { name: "Use an example" }).click();
-      await page.getByRole("button", { name: "Ask", exact: true }).click();
+      await page.getByRole("button", { name: "Ask Folio", exact: true }).click();
       await page.waitForSelector('section[data-phase="composing"]');
       await page.waitForTimeout(500);
       await page.screenshot({ path: `screenshots/ask-running-${theme}-${w}.png`, fullPage: true });

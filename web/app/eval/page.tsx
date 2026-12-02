@@ -30,17 +30,23 @@ export default function Leaderboard() {
   const [budget, setBudget] = useState("4k");
   const lb = useQuery({ queryKey: ["lb", budget], queryFn: () => api.leaderboard(budget) });
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [hl, setHl] = useState<string | null>(null);   // table row clicked: its point is highlighted in the latency chart
   const [stageMethod, setStageMethod] = useState("two-stage-dos");
   const rows = useMemo(() => lb.data?.rows ?? [], [lb.data]);
   const cols = useMemo(() => lb.data?.columns ?? [], [lb.data]);
 
+  const rankOf = useMemo(() => {   // rank by NarrativeQA F1, best first (the oracle counts: it is a row in the table)
+    const f = (r: LbRow) => r.cells["NarrativeQA F1"]?.mean ?? 0;
+    return new Map([...rows].sort((a, b) => f(b) - f(a)).map((r, i) => [r.method, i + 1]));
+  }, [rows]);
   const columns = useMemo(() => {
     const h = createColumnHelper<LbRow>();
     return [
+      h.accessor((r) => rankOf.get(r.method) ?? null, { id: "rank", header: "Rank", cell: (i) => `#${i.getValue()}`, sortUndefined: "last" }),
       h.accessor("method", { header: "Method" }),
       ...cols.map((c) => h.accessor((r) => r.cells[c]?.mean ?? null, { id: c, header: c, cell: (i) => fmt(c, i.row.original.cells[c]), sortUndefined: "last" })),
     ];
-  }, [cols]);
+  }, [cols, rankOf]);
   const table = useReactTable({ data: rows, columns, state: { sorting }, sortDescFirst: false, onSortingChange: setSorting, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel() });
 
   const f1 = (r: LbRow) => r.cells["NarrativeQA F1"]?.mean ?? 0;
@@ -65,14 +71,14 @@ export default function Leaderboard() {
   }, [rows, best?.method]);
 
   const scatter = useCallback((c: ChartCtx) => ({
-    tooltip: { formatter: (p: { data: [number, number, string] }) => `${p.data[2]}<br/>$${p.data[0].toFixed(2)} per 1k, F1 ${p.data[1].toFixed(3)}` }, grid: { left: 52, right: 90, top: 16, bottom: 44 },
-    xAxis: { type: "value", name: "$ per 1k questions (equivalent)", nameLocation: "middle", nameGap: 28, scale: true, axisLabel: { color: c.ink2 }, splitLine: { lineStyle: { color: c.grid } } },
+    tooltip: { formatter: (p: { data: [number, number, string] }) => `${p.data[2]}<br/>p50 ${p.data[0].toFixed(0)} ms, F1 ${p.data[1].toFixed(3)}` }, grid: { left: 52, right: 90, top: 16, bottom: 44 },
+    xAxis: { type: "value", name: "p50 latency (ms)", nameLocation: "middle", nameGap: 28, scale: true, axisLabel: { color: c.ink2 }, splitLine: { lineStyle: { color: c.grid } } },
     yAxis: { type: "value", name: "NarrativeQA F1", scale: true, axisLabel: { color: c.ink2 }, splitLine: { lineStyle: { color: c.grid } } },
-    series: rows.map((r, i) => ({ type: "scatter", symbolSize: r.method === best?.method ? 16 : 11, itemStyle: { color: colour(c, r.method, i) },
-      label: { show: true, formatter: r.method, position: "right", color: r.method === best?.method ? c.ink : c.ink2, fontSize: 11 },
-      data: [[r.cells["$ per 1k questions (equiv.)"]?.mean ?? 0, f1(r), r.method]] })),
+    series: rows.map((r, i) => { const on = r.method === (hl ?? best?.method); return ({ type: "scatter", symbolSize: on ? 16 : 11, itemStyle: { color: on ? c.accent : c.neutrals[i % c.neutrals.length] },
+      label: { show: true, formatter: r.method, position: "right", color: on ? c.ink : c.ink2, fontSize: 11 },
+      data: [[r.cells["p50 latency (ms)"]?.mean ?? 0, f1(r), r.method]] }); }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [rows, best?.method]);
+  }), [rows, best?.method, hl]);
 
   const stageRow = rows.find((r) => r.method === stageMethod);
   const box = useCallback((c: ChartCtx) => {
@@ -122,24 +128,26 @@ export default function Leaderboard() {
       </div>
 
       <div className="lb-headline" data-testid="headline">
+        <Stat label="Top system" value={best ? f1(best).toFixed(3) : "n/a"} caption={best ? `${best.method}, NarrativeQA F1 at ${budget}${oracle ? `, ${(f1(oracle) - f1(best)).toFixed(3)} below the oracle` : ""}` : ""} />
         <Stat label="Book routing @5" value={best?.cells["Book routing @5"] ? best.cells["Book routing @5"]!.mean.toFixed(3) : "n/a"} caption={best ? `best non-oracle method: ${best.method}` : ""} />
-        <Stat label={`Answer F1 at ${budget}`} value={best ? f1(best).toFixed(3) : "n/a"} caption={best ? `${best.method}, NarrativeQA` : ""} />
-        <Stat label="Oracle gap" value={best && oracle ? `+${(f1(oracle) - f1(best)).toFixed(3)}` : "n/a"} caption="F1 left on the table by retrieval" />
-        <Stat label="Cost per 1k questions" value={bestCost ? `$${bestCost.mean.toFixed(2)}` : "n/a"} caption="equivalent cost, best method" />
+        <Stat label="Median latency" value={best?.cells["p50 latency (ms)"] ? best.cells["p50 latency (ms)"]!.mean.toFixed(0) : "n/a"} unit=" ms" caption={bestCost ? `p50 for the top system, $${bestCost.mean.toFixed(2)} per 1k questions equiv.` : "p50 for the top system"} />
+        <Stat label="Evaluated queries" value={best?.cells["NarrativeQA F1"]?.n ?? "n/a"} caption="NarrativeQA questions scored for the top system" />
       </div>
 
-      <Panel label="All methods" flush action={<span className="label-mono">click a header to sort</span>}>
+      <Panel label="Retrieval methods" flush action={<span className="label-mono">Click a header to sort · click a row to highlight it in the chart</span>}>
         <div className="cards-m">
           <DataTable caption={`Methods by metric at the ${budget} budget. Column headers sort.`} sticky testId="lb-table">
             <thead>{table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>{hg.headers.map((h, i) => {
                 const s = h.column.getIsSorted();
-                return <th key={h.id} scope="col" className={i ? "r" : undefined} aria-sort={s === "asc" ? "ascending" : s === "desc" ? "descending" : "none"}>
+                return <th key={h.id} scope="col" className={i > 1 ? "r" : undefined} aria-sort={s === "asc" ? "ascending" : s === "desc" ? "descending" : "none"}>
                   <button onClick={h.column.getToggleSortingHandler()}>{flexRender(h.column.columnDef.header, h.getContext())}{s === "asc" ? " ▲" : s === "desc" ? " ▼" : ""}</button></th>;
               })}</tr>))}
             </thead>
             <tbody>{table.getRowModel().rows.map((r) => (
-              <tr key={r.id} data-method={r.original.method}>{r.getVisibleCells().map((c, i) => <td key={c.id} className={i ? "r" : "m-title"} data-label={i ? String(c.column.columnDef.header) : undefined}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>)}</tr>))}
+              <tr key={r.id} data-method={r.original.method} data-hl={hl === r.original.method} tabIndex={0} aria-label={`${r.original.method}: highlight in the latency chart`} onClick={() => setHl(hl === r.original.method ? null : r.original.method)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setHl(hl === r.original.method ? null : r.original.method); } }}>
+                {r.getVisibleCells().map((c, i) => <td key={c.id} className={i === 1 ? "m-title" : i ? "r" : "rk"} data-label={i === 1 ? undefined : String(c.column.columnDef.header)}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>)}</tr>))}
             </tbody>
           </DataTable>
         </div>
@@ -147,7 +155,7 @@ export default function Leaderboard() {
 
       <div className="grid cols-auto">
         <Panel label="Recall proxy at k"><EChart build={recall} label="Line chart: recall proxy at k for each method" /></Panel>
-        <Panel label="Cost against quality"><EChart build={scatter} label="Scatter: dollars per 1k questions against NarrativeQA F1 for each method" /></Panel>
+        <Panel label="Latency against quality" action={<span className="label-mono">{hl ? `highlighted: ${hl}` : "click a table row to highlight"}</span>}><EChart build={scatter} label="Scatter: p50 latency in milliseconds against NarrativeQA F1 for each method" /></Panel>
         <Panel label="Latency by stage" action={
           <select aria-label="Method for latency chart" className="select" value={stageMethod} onChange={(e) => setStageMethod(e.target.value)}>{rows.map((r) => <option key={r.method}>{r.method}</option>)}</select>}>
           {stageRow?.stages ? <EChart build={box} label={`Box plot: latency in milliseconds per stage for ${stageMethod}`} /> : <EmptyState label="No timings">This method has no per-stage latency recorded.</EmptyState>}
