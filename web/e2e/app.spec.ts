@@ -176,7 +176,7 @@ test("about page; dark is the default and the toggle switches to light and back"
 
 test("an empty corpus shows empty states, not blank pages or errors", async ({ page, context }) => {
   const errors = watchConsole(page);
-  await context.addCookies([{ name: "mock-empty", value: "1", url: "http://localhost:3010" }]);
+  await context.addCookies([{ name: "mock-empty", value: "1", url: `http://localhost:${process.env.PW_PORT ?? 3010}` }]);
   for (const [path, text] of [["/", "The library is empty"], ["/books", "No books yet"], ["/galaxy", "Nothing to map yet"], ["/eval", "No evaluation runs yet"]]) {
     await page.goto(path);
     await expect(page.getByTestId("empty"), path).toContainText(text);

@@ -109,7 +109,7 @@ test.describe("galaxy desktop", () => {
 
   test("5,000 points render in 2D and 3D without errors", async ({ page, context }) => {
     const errors = watchConsole(page);
-    await context.addCookies([{ name: "mock-galaxy-n", value: "5000", url: "http://localhost:3010" }]);
+    await context.addCookies([{ name: "mock-galaxy-n", value: "5000", url: `http://localhost:${process.env.PW_PORT ?? 3010}` }]);
     await page.goto("/galaxy");
     const g = page.getByTestId("galaxy");
     await expect(g).toHaveAttribute("data-points", "5000");
@@ -121,7 +121,7 @@ test.describe("galaxy desktop", () => {
   });
 
   test("a small mock library renders too (n via cookie)", async ({ page, context }) => {
-    await context.addCookies([{ name: "mock-galaxy-n", value: "300", url: "http://localhost:3010" }]);
+    await context.addCookies([{ name: "mock-galaxy-n", value: "300", url: `http://localhost:${process.env.PW_PORT ?? 3010}` }]);
     await page.goto("/galaxy");
     await expect(page.getByTestId("galaxy")).toHaveAttribute("data-points", "300");
   });

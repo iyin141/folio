@@ -83,7 +83,7 @@ test("a server refusal shows the API's sentence", async ({ page }) => {
 });
 
 test("links off: the field is replaced by a note", async ({ page, context }) => {
-  await context.addCookies([{ name: "mock-links-off", value: "1", url: "http://localhost:3010" }]);
+  await context.addCookies([{ name: "mock-links-off", value: "1", url: `http://localhost:${process.env.PW_PORT ?? 3010}` }]);
   await page.goto("/uploads");
   await expect(page.getByTestId("links-off")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add link" })).toHaveCount(0);
