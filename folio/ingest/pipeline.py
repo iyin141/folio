@@ -22,7 +22,7 @@ def ingest_book(entry: CatalogEntry, raw: str, sha256: str, repo: BookRepo, clie
         return "unchanged"
     _, info = clean_gutenberg(raw)
     p = prepare(raw, entry.id)
-    index.ensure_collection(client, emb.dim)
+    index.ensure_collection(client, emb.dim, model=index.model_name(emb))
     index.delete_book(client, entry.id)                 # a changed text replaces the old points, never duplicates
     index.index_chunks(client, emb, p.chunks)
     meta = header_meta(raw) if entry.title.startswith("Gutenberg #") else {}      # stub entry: read the header

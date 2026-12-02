@@ -12,6 +12,7 @@ Data comes from --data-dir (default data/eval): narrativeqa_test.jsonl / quality
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 from .datasets import LOADERS
@@ -78,6 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         if d not in LOADERS:
             ap.error(f"unknown dataset {d!r}; choose from {sorted(LOADERS)}")
     budgets = ["2k", "4k", "8k"] if a.budget == "all" else [a.budget]
+    if os.environ.get("FOLIO_RERANK_MODEL") == "claude" and (a.limit is None or a.limit > READER_CAP):
+        a.limit = READER_CAP          # every reranked question is one Claude call: same cap as the reader
+        print(f"FOLIO_RERANK_MODEL=claude: questions capped at {READER_CAP} per run")
     if a.dry_run:
         lines, calls = plan(methods, datasets, budgets, a.reader, a.reader_cap, Path(a.data_dir))
         print(f"{len(lines)} runs ({len(methods)} methods x {len(datasets)} datasets x {len(budgets)} budgets), "

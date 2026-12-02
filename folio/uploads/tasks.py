@@ -61,7 +61,7 @@ def process_upload(upload_id: str, *, S=None, repo=None, client=None, emb=None, 
             return "gone"
         book_id = store.next_book_id(S)
         p = prepare(text, book_id)
-        index.ensure_collection(client, emb.dim)
+        index.ensure_collection(client, emb.dim, model=index.model_name(emb))
         index.ensure_owner_index(client)
         index.index_chunks(client, emb, p.chunks, owner=owner)
         book = Book(id=book_id, title=title, author=author, n_tokens=p.n_tokens, n_chunks=len(p.chunks), uploaded=True)

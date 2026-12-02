@@ -2,8 +2,8 @@
 Cached per settings (ask.py calls the factory on every request). Nothing heavy loads until the first query:
 the embedder and the cross-encoder are lazy, the Qdrant client opens at build time.
 
-Env: QDRANT_URL | FOLIO_INGEST_DIR (local store at <dir>/qdrant, as B1), FOLIO_MODEL_CACHE (embedder cache),
-HF_HUB_OFFLINE=1, FOLIO_RERANK_MODEL (minilm | bge-m3 | fake | dir), FOLIO_RERANK_DIR (models dir),
+Env: FOLIO_EMBEDDINGS (api | fastembed | fake) and EMBEDDINGS_* (folio.ingest.embed.make_embedder), QDRANT_URL | FOLIO_INGEST_DIR (local store at <dir>/qdrant, as B1), FOLIO_MODEL_CACHE (embedder cache),
+HF_HUB_OFFLINE=1, FOLIO_RERANK_MODEL (minilm | bge-m3 | claude | fake | dir), FOLIO_RERANK_DIR (models dir),
 FOLIO_RAPTOR_DIR (tree cache; unset = no RAPTOR trees)."""
 from __future__ import annotations
 
@@ -34,14 +34,21 @@ class RetrievalSettings:
 
 @lru_cache(maxsize=4)
 def _build(s: RetrievalSettings) -> Retriever:
-    from folio.ingest.embed import FastEmbedEmbedder
+    from folio.ingest.embed import make_embedder
     from folio.ingest.index import make_client
 
     from .pipeline import TwoStageRetriever
     from .raptor import JsonTreeStore
     from .rerank import resolve_reranker
     client = make_client(url=s.qdrant_url, path=None if s.qdrant_url else f"{s.ingest_dir}/qdrant")
-    emb = FastEmbedEmbedder(cache_dir=s.model_cache, local_files_only=s.offline)
+    from folio.ingest.embed import model_name
+    from folio.ingest.index import COLLECTION, check_collection
+
+    from .routing import BOOKS
+    emb = make_embedder(cache_dir=s.model_cache, local_files_only=s.offline)
+    for name in (COLLECTION, BOOKS):
+        if client.collection_exists(name):
+            check_collection(client, name, emb.dim, model_name(emb))   # a collection of another model fails here, loudly
     return TwoStageRetriever(client, emb, resolve_reranker(s.rerank_model, s.rerank_dir),
                              trees=JsonTreeStore(s.raptor_dir) if s.raptor_dir else None)
 

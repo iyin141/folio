@@ -35,7 +35,8 @@ stat -c %u ~/.claude      # must print 1000 (the container user); CLAUDE_HOST_DI
 ```
 
 Edit `.env`: `POSTGRES_PASSWORD`, `DATABASE_URL`, `LANGFUSE_NEXTAUTH_SECRET`, `LANGFUSE_SALT`, `CLAUDE_HOST_DIR`, ports from step 0,
-`COMPOSE_PROJECT_NAME=folio`. Leave `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` empty until step 7.
+`COMPOSE_PROJECT_NAME=folio`, and `OPENAI_API_KEY` (the user's key; dense embeddings come from the API, plan 06, and nothing is
+embedded without it). Keep every value on its own line: Compose reads `KEY=   # text` as the value `# text`. Leave `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` empty until step 7.
 
 Pass: `dc config -q` prints nothing (exit 0); `claude --version` works on the host and `~/.claude` shows a logged-in session (`claude -p "say ok"`).
 
@@ -91,7 +92,7 @@ Pass: the Langfuse UI loads and `curl -s http://127.0.0.1:${LANGFUSE_PORT:-3100}
 
 ---
 
-## 8. Data plumbing and ingest (fetch + CPU embed smoke of 500 books)
+## 8. Data plumbing and ingest (fetch + API embedding, 20 books first)
 
 Shorthand for this and the next sections (repo root, `.env` loaded by compose):
 
@@ -111,63 +112,45 @@ wk python -c "from folio.eval.datasets.quality import download_quality as d; d('
 wk python -m folio.eval.cli --method hybrid --dataset narrativeqa,quality --dry-run
 # 8.2 popularity ranking: Gutendex JSON API (download_count), written as `id,downloads` lines. No gutenberg.org HTML is crawled.
 wk python -m folio.ingest.gutenberg downloads --n 6000 --out data/downloads.csv
-# 8.3 500-book run: required eval books first, then English top-N by downloads (resumable; 1 request/s to the mirror)
+# 8.3 BM25 files (small, no neural model; the sparse side stays local). Dense vectors come from the embeddings API.
+wk python -m folio.ingest.hf_fetch data/models/fastembed Qdrant/bm25
+# 8.4 measure cost on 20 books first: compare the tokens the provider's usage page shows with section 5 of plan 06
+make ingest N=0 INGEST_ARGS="--smoke --eval-cache data/eval --root data/ingest --qdrant-url $Q --model-cache data/models/fastembed"
+# 8.5 the corpus: required eval books first, then English top-N by downloads (resumable; 1 request/s to the mirror)
 make ingest N=500 INGEST_ARGS="--eval-cache data/eval --downloads data/downloads.csv --root data/ingest --qdrant-url $Q --model-cache data/models/fastembed"
 ```
 
+Each text is embedded once: ingest stores the vectors in Qdrant, a re-run skips unchanged books (`unchanged`), and query vectors
+are cached in `data/emb_cache`. Every point carries `emb_model`; a collection built with another model or size fails loudly.
+
 Pass: 8.1 dry run prints `questions=<number>` (not `?`) for both datasets; 8.2 prints `wrote 6000 rows` (a few fewer is fine);
-8.3 ends with a JSON line `{"indexed": N, ..., "failed": 0}` and exit 0, and
+8.5 ends with a JSON line `{"indexed": N, ..., "failed": 0}` and exit 0, and
 
 ```bash
 dc exec postgres psql -U folio -d folio -c "select count(*), sum(n_chunks) from books where ingest_status='ingested'"
 curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections/chunks | grep -o '"points_count":[0-9]*'
 ```
 
-show the same chunk total. Re-running 8.3 reports `unchanged`, not `indexed`. With `DATABASE_URL` set (compose) books, chapters and the cleaned
+show the same chunk total; `curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections/chunks | grep -o '"size":[0-9]*'` shows the API
+dimension (1536 for text-embedding-3-small, or `EMBEDDINGS_DIM`). Re-running 8.5 reports `unchanged`, not `indexed`. With `DATABASE_URL` set (compose) books, chapters and the cleaned
 text go to Postgres (`books`, `chapters`, `book_texts`); without it they go to JSON files under `--root`.
 
-## 9. Full corpus: GPU embedding (Kaggle/Colab) and snapshot restore
+## 9. Full corpus
 
-CPU embedding of about 1.4M chunks (5,000 books) is too slow; embed on a free GPU notebook and ship Qdrant snapshots back.
-Notebook (T4, internet on), cells in order:
+Same command as 8.5 with a larger `N` (the plan's corpus is about 750 books: the eval books plus the top 500). There is no GPU
+notebook, no `--gpu` and no snapshot restore any more (plan 06): the embeddings API does the heavy work, the VM only tokenises
+for BM25. Watch the provider's usage page against the estimate in plan 06 section 5 (about 85M tokens for 750 books).
 
-```bash
-pip install -q qdrant-client==1.14.2 fastembed-gpu==0.6.1
-git clone https://github.com/<owner>/folio.git && cd folio && git checkout <release-branch> && pip install -q -e .
-curl -sL https://github.com/qdrant/qdrant/releases/download/v1.13.6/qdrant-x86_64-unknown-linux-gnu.tar.gz | tar xz && (./qdrant > /tmp/qdrant.log 2>&1 &)
-# upload data/eval/*.jsonl and data/downloads.csv from the VM as a notebook dataset first
-unset DATABASE_URL        # the notebook writes JSON files, not Postgres
-python -m folio.ingest.cli --n 5000 --eval-cache data/eval --downloads data/downloads.csv --root /kaggle/working/ingest --qdrant-url http://localhost:6333 --gpu
-python notebooks/synopsis_qwen.py      # Qwen2.5-3B-Instruct synopses -> synopses.jsonl (the file is `# %%` cells; paste them as notebook cells)
-python -m folio.retrieval.routing /kaggle/working/ingest --synopses synopses.jsonl --eval-cache data/eval --qdrant-url http://localhost:6333
-curl -s -X POST http://localhost:6333/collections/chunks/snapshots; curl -s -X POST http://localhost:6333/collections/books/snapshots
-# download each snapshot with GET /collections/<name>/snapshots/<file> as chunks.snapshot and books.snapshot,
-# plus /kaggle/working/ingest/{meta,text} and synopses.jsonl
-```
-
-`--gpu` makes the dense model use `CUDAExecutionProvider` (`FastEmbedEmbedder(providers=[...])`, needs `fastembed-gpu`; the BM25 sparse model stays on CPU).
-If the `pip install` of `fastembed-gpu` and the repo's `fastembed` pin conflict in the notebook, uninstall `fastembed` first. Pass: the ingest log shows a CUDA provider, and `nvidia-smi` shows load while it runs.
-
-On the VM:
-
-```bash
-mkdir -p snapshots && cp chunks.snapshot books.snapshot snapshots/        # file name = collection name
-make snapshot-restore
-vcp ingest data                                                           # puts meta/ and text/ under data/ingest/
-wk python -m folio.ingest.repo_pg import-json data/ingest                 # JSON files -> Postgres books/chapters/book_texts
-```
-
-Pass: restore prints `restored 2 collection(s)`; `curl -s http://127.0.0.1:${QDRANT_PORT:-6333}/collections/chunks | grep -o '"points_count":[0-9]*'` is
-non-zero (about 1.4M for 5,000 books) and `books` has one point per book; `import-json` prints `imported <N> books` (N = the notebook's book count);
-`curl -s "http://localhost:${NGINX_PORT:-80}/api/books?limit=1"` shows `"total"` equal to N.
+Pass: as 8.5.
 
 ## 10. Books collection and synopses
 
-Synopses come from the notebook (Qwen2.5-3B, never Claude). Leave out `--synopses` for the no-LLM fallback (title, author, subjects, opening text).
-Step 9 already built `books` in the notebook; run this when you restored only `chunks`, changed synopses, or skipped the GPU path.
+Synopses come from Claude Haiku through the headless runner (user decision 2026-12-02; one call per book, about 200 tokens,
+written once to `data/synopses.jsonl`, resumable). It stops on a rate limit; stop it yourself at 98% of the 5-hour usage window and
+rerun later. Leave out `--synopses` for the no-LLM fallback (title, author, subjects, opening text).
 
 ```bash
-vcp synopses.jsonl data                                                   # skip for the no-LLM fallback
+wk python -m folio.retrieval.synopsis data/ingest data/synopses.jsonl --max 20    # check a few, then run again without --max
 # 10.1 books collection (needs the chunks collection and the books table). --eval-cache marks each book narrativeqa | quality | none
 wk python -m folio.retrieval.routing data/ingest --synopses data/synopses.jsonl --eval-cache data/eval --qdrant-url $Q
 # 10.2 no-LLM synopsis ablation: same books, no --synopses (title + author + subjects + opening text), own collection
@@ -193,7 +176,9 @@ wk python -m folio.retrieval.rerank bench data/models minilm bge-m3
 ```
 
 Pass: `bench` prints JSON with `median_s` for both models. This PC measured MiniLM at 2.9 s/query; bge-m3 is estimated at 80-100 s/query. Keep
-`FOLIO_RERANK_MODEL=minilm` unless the arm64 numbers say otherwise. Compose sets `FOLIO_RERANK_DIR=/app/data/models` for api and worker.
+`FOLIO_RERANK_MODEL=minilm` unless the arm64 numbers say otherwise. `FOLIO_RERANK_MODEL=claude` is the hosted option (Haiku orders
+the candidates, one Claude call per query; OpenAI has no rerank API). It spends subscription usage, so `folio.eval.cli` caps every
+run at 200 questions when it is set. Compose sets `FOLIO_RERANK_DIR=/app/data/models` for api and worker.
 
 ## 13. Eval runs
 

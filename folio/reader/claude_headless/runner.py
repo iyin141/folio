@@ -159,7 +159,10 @@ class ClaudeRunner:
         self.cost_usd, self.calls = 0.0, 0
 
     def _argv(self, system: str, extra: list[str], model: str | None, effort: str | None) -> list[str]:
-        argv = [resolve_claude_binary(), "-p", *extra, "--model", model or self.model,
+        model = model or self.model
+        if not model.startswith("claude-haiku"):      # user rule: every Claude call is Haiku; no fallback to another model
+            raise ValueError(f"only Haiku models may run here, got {model!r}")
+        argv = [resolve_claude_binary(), "-p", *extra, "--model", model,
                 "--append-system-prompt", system, *BASE_FLAGS]
         eff = self.effort if effort is None else effort
         return argv + (["--effort", eff] if eff else [])

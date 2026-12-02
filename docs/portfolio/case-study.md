@@ -8,7 +8,7 @@ Question answering over a whole library is two retrieval problems at once: first
 
 ## Architecture
 
-Books are fetched as plain text from the Project Gutenberg mirror (through a self-hosted Firecrawl when it is configured), cleaned, split into chapters and passages, and indexed in Qdrant with two vectors per passage: a dense bge-small embedding and a BM25 sparse vector. A question goes through a LangGraph pipeline: book routing (a per-book index plus votes from passage hits), hybrid passage search fused with reciprocal rank fusion, a MiniLM cross-encoder re-rank, a token budget, then a Claude reader called headless with a JSON schema so the answer must cite passage ids. FastAPI streams each step to a Next.js UI as server-sent events.
+Books are fetched as plain text from the Project Gutenberg mirror (through a self-hosted Firecrawl when it is configured), cleaned, split into chapters and passages, and indexed in Qdrant with two vectors per passage: a dense embedding from the OpenAI embeddings API (through LangChain, embedded once and stored) and a local BM25 sparse vector. A question goes through a LangGraph pipeline: book routing (a per-book index plus votes from passage hits), hybrid passage search fused with reciprocal rank fusion, a MiniLM cross-encoder re-rank, a token budget, then a Claude reader called headless with a JSON schema so the answer must cite passage ids. FastAPI streams each step to a Next.js UI as server-sent events.
 
 ## Stack and why
 

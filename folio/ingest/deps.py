@@ -35,8 +35,8 @@ def get_qdrant():
 
 @lru_cache
 def get_embedder():
-    from .embed import FastEmbedEmbedder
-    return FastEmbedEmbedder(cache_dir=os.getenv("FOLIO_MODEL_CACHE"), local_files_only=os.getenv("HF_HUB_OFFLINE") == "1")
+    from .embed import make_embedder
+    return make_embedder(cache_dir=os.getenv("FOLIO_MODEL_CACHE"), local_files_only=os.getenv("HF_HUB_OFFLINE") == "1")
 
 
 @lru_cache

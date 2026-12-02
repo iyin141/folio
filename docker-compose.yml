@@ -19,6 +19,14 @@ x-app-env: &app-env
   FOLIO_GALAXY_FILE: ${FOLIO_GALAXY_FILE:-/app/data/galaxy.json}
   FOLIO_READER_MODEL: ${FOLIO_READER_MODEL:-claude-haiku-5-5}
   HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+  # Dense embeddings from a hosted API through LangChain (plan 06); BM25 sparse stays local (fastembed, no neural model).
+  FOLIO_EMBEDDINGS: ${FOLIO_EMBEDDINGS:-api}
+  EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-openai}
+  EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-text-embedding-3-small}
+  EMBEDDINGS_DIM: ${EMBEDDINGS_DIM:-}
+  EMBEDDINGS_BATCH: ${EMBEDDINGS_BATCH:-128}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  FOLIO_EMB_CACHE: ${FOLIO_EMB_CACHE:-/app/data/emb_cache}
   # Session uploads (plan 05). FIRECRAWL_BASE_URL empty = link uploads off. The Firecrawl stack runs outside this
   # project on the host; host.docker.internal reaches it (see extra_hosts below).
   FOLIO_UPLOAD_DIR: ${FOLIO_UPLOAD_DIR:-/app/data/uploads}

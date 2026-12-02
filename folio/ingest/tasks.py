@@ -8,7 +8,7 @@ from pathlib import Path
 
 def ingest_top(n: int, required: list[int] | None = None, root: str | None = None, mirror: str | None = None) -> dict[str, int]:
     from . import gutenberg as g
-    from .embed import FastEmbedEmbedder
+    from .embed import make_embedder
     from .index import make_client
     from .pipeline import ingest_many
     from .deps import make_repo
@@ -17,7 +17,7 @@ def ingest_top(n: int, required: list[int] | None = None, root: str | None = Non
     entries = g.select_books(g.fetch_catalog(r, dl), n, required or [])
     url = os.getenv("QDRANT_URL")
     return ingest_many(entries, r, make_repo(str(r)), make_client(url=url, path=None if url else str(r / "qdrant")),
-                       FastEmbedEmbedder(os.getenv("FOLIO_MODEL_CACHE"), os.getenv("HF_HUB_OFFLINE") == "1"), dl, mirror)
+                       make_embedder(cache_dir=os.getenv("FOLIO_MODEL_CACHE"), local_files_only=os.getenv("HF_HUB_OFFLINE") == "1"), dl, mirror)
 
 
 def ingest_ids(ids: list[int], root: str | None = None, mirror: str | None = None) -> dict[str, int]:

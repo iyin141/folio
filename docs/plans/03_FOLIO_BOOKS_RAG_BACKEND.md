@@ -51,7 +51,7 @@ Report honestly, even if simple methods win. The literature suggests they often 
 | Vector + sparse search | **Qdrant**: dense vectors with scalar or binary quantization, plus a sparse BM25 vector per chunk, in one collection, using Qdrant's hybrid query with RRF fusion |
 | Metadata | Postgres (books, chapters, ingestion jobs, eval runs) |
 | Queue | Celery (Redis broker) for ingestion, embedding and evals |
-| Embeddings | `bge-small-en-v1.5` (384-d) for scale. Ablation: `bge-m3` on a 500-book subset. |
+| Embeddings | **Changed by plan 06 (2026-12-02):** dense vectors from a hosted API through LangChain (`OpenAIEmbeddings`, `text-embedding-3-small`), BM25 sparse stays local. Was: `bge-small-en-v1.5` (384-d) on a GPU notebook. |
 | Reranker | `bge-reranker-v2-m3` (cross-encoder) |
 | Reader LLM | **Default: the Claude headless RAG integration copied from the existing pipeline (see the required first step).** Ablations: Claude API (`claude-api` skill, prompt caching on), or a local model via Ollama for cheap eval sweeps. |
 | Tracing | **Langfuse** (self-hosted). Every run is traced, and each eval run is a Langfuse dataset run. |
@@ -65,7 +65,7 @@ Report honestly, even if simple methods win. The literature suggests they often 
   - 5,000 books × about 100k tokens ≈ 500M tokens;
   - at 400-token chunks with 50 overlap, about 1.4M chunks;
   - 384-d float32 vectors ≈ 2.1 GB, and about 0.55 GB with int8 scalar quantization.
-  - This fits the VM (24 GB). Embed on a free Kaggle or Colab GPU, export a Qdrant snapshot, and restore it on the VM.
+  - This fits the VM (24 GB). Embed on a free Kaggle or Colab GPU, export a Qdrant snapshot, and restore it on the VM. **Superseded by plan 06:** the embeddings API does it; no GPU notebook or snapshot restore.
 
 ## Data model
 

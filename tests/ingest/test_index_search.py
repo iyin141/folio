@@ -30,7 +30,7 @@ def test_collection_shape(env):
     assert "bm25" in info.config.params.sparse_vectors
     assert info.points_count > 0
     p = client.scroll("chunks", limit=1)[0][0]
-    assert set(p.payload) == {"book_id", "chapter_idx", "chunk_idx", "start_char", "end_char", "text"}
+    assert set(p.payload) == {"book_id", "chapter_idx", "chunk_idx", "start_char", "end_char", "text", "emb_model"}
 
 
 def test_idempotent_reingest(env, fx):

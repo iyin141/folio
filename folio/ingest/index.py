@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from folio.contracts import Chunk
 
-from .embed import Embedder
+from .embed import Embedder, model_name
 
 COLLECTION = "chunks"
 DENSE, SPARSE = "dense", "bm25"
@@ -16,9 +16,24 @@ def make_client(url: str | None = None, path: str | None = None):
     return QdrantClient(url=url) if url else QdrantClient(path=path) if path else QdrantClient(":memory:")
 
 
-def ensure_collection(client, dim: int = 384, name: str = COLLECTION) -> None:
+def check_collection(client, name: str, dim: int, model: str | None = None) -> None:
+    """Fail loudly when an existing collection was built by another embedding model (vector size, or the
+    `emb_model` payload every point carries) instead of returning garbage neighbours."""
+    if not client.collection_exists(name):
+        return
+    have = client.get_collection(name).config.params.vectors[DENSE].size
+    if have != dim:
+        raise ValueError(f"collection {name!r} has {have}-d vectors, the embedder makes {dim}-d: rebuild it")
+    pts = client.scroll(name, limit=1, with_payload=["emb_model"], with_vectors=False)[0]
+    got = (pts[0].payload or {}).get("emb_model") if pts else None
+    if model and got and got != model:
+        raise ValueError(f"collection {name!r} was embedded with {got}, the embedder is {model}: rebuild it")
+
+
+def ensure_collection(client, dim: int = 384, name: str = COLLECTION, model: str | None = None) -> None:
     from qdrant_client import models as m
     if client.collection_exists(name):
+        check_collection(client, name, dim, model)
         return
     client.create_collection(
         name,
@@ -56,13 +71,13 @@ def index_chunks(client, emb: Embedder, chunks: list[Chunk], name: str = COLLECT
                  owner: str | None = None) -> int:
     """owner: a session upload's owner key, stored in the payload (shared-library points have no `owner`)."""
     from qdrant_client import models as m
-    ensure_collection(client, emb.dim, name)
+    ensure_collection(client, emb.dim, name, model_name(emb))
     for i in range(0, len(chunks), batch):
         part = chunks[i:i + batch]
         texts = [c.text for c in part]
         dense, sparse = emb.dense(texts), emb.sparse(texts)
         client.upsert(name, points=[
-            m.PointStruct(id=point_id(c), payload={**c.model_dump(), **({"owner": owner} if owner else {})},
+            m.PointStruct(id=point_id(c), payload={**c.model_dump(), "emb_model": model_name(emb), **({"owner": owner} if owner else {})},
                           vector={DENSE: d, SPARSE: m.SparseVector(indices=s[0], values=s[1])})
             for c, d, s in zip(part, dense, sparse)], wait=True)
     return len(chunks)

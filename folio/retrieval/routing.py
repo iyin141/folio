@@ -3,7 +3,7 @@ synopsis; payload = the Book fields + synopsis + is_benchmark) and the BookRoute
 with a vote from the top passage hits).
 
 Synopsis source, pluggable: a JSONL file {"id": 123, "synopsis": "..."} made offline by a small local model on a GPU
-(notebooks/synopsis_qwen.py, never Claude), else the no-LLM fallback: title + author + subjects + the opening ~200 tokens.
+(folio.retrieval.synopsis, Claude Haiku), else the no-LLM fallback: title + author + subjects + the opening ~200 tokens.
 
     python -m folio.retrieval.routing INGEST_DIR [--synopses synopses.jsonl] [--benchmark-ids ids.txt] [--qdrant-url URL]
 """
@@ -15,8 +15,8 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from folio.contracts import Book, BookHit, Hit
-from folio.ingest.embed import Embedder
-from folio.ingest.index import DENSE, SPARSE
+from folio.ingest.embed import Embedder, model_name
+from folio.ingest.index import DENSE, SPARSE, check_collection
 from folio.ingest.text import TOKEN_RE
 from folio.uploads.scope import owner_filter, visible
 
@@ -50,8 +50,9 @@ def make_synopsis(book: Book, text: str | None, synopses: dict[int, str] | None 
     return (synopses or {}).get(book.id) or fallback_synopsis(book, text)
 
 
-def ensure_books_collection(client, dim: int = 384, name: str = BOOKS) -> None:
+def ensure_books_collection(client, dim: int = 384, name: str = BOOKS, model: str | None = None) -> None:
     from qdrant_client import models as m
+    check_collection(client, name, dim, model)
     if not client.collection_exists(name):
         client.create_collection(
             name, vectors_config={DENSE: m.VectorParams(size=dim, distance=m.Distance.COSINE)},
@@ -65,14 +66,14 @@ def index_books(client, emb: Embedder, items: Iterable[tuple[Book, str]], benchm
     """items = (Book, synopsis). Point id = Book.id (= Gutenberg id), so re-indexing overwrites. Payload `benchmark` =
     "narrativeqa" | "quality" | "none" (from `kinds`; an id only in `benchmark_ids` counts as "narrativeqa")."""
     from qdrant_client import models as m
-    ensure_books_collection(client, emb.dim, name)
+    ensure_books_collection(client, emb.dim, name, model_name(emb))
     items, n = list(items), 0
     for i in range(0, len(items), batch):
         part = items[i:i + batch]
         dense = emb.dense([s for _, s in part])
         sparse = emb.sparse([f"{b.title} {b.author or ''} {s}" for b, s in part])
         client.upsert(name, points=[
-            m.PointStruct(id=b.id, payload={**b.model_dump(), "synopsis": s, "is_benchmark": b.id in benchmark_ids or b.id in (kinds or {}),
+            m.PointStruct(id=b.id, payload={**b.model_dump(), "synopsis": s, "emb_model": model_name(emb), "is_benchmark": b.id in benchmark_ids or b.id in (kinds or {}),
                                         "benchmark": (kinds or {}).get(b.id) or ("narrativeqa" if b.id in benchmark_ids else "none"),
                                         **({"owner": owner} if owner else {})},
                           vector={DENSE: d, SPARSE: m.SparseVector(indices=sp[0], values=sp[1])})
@@ -150,7 +151,7 @@ def build_books_index(repo, client, emb: Embedder, synopses_path=None, benchmark
 if __name__ == "__main__":
     import argparse
     import os
-    from folio.ingest.embed import FastEmbedEmbedder
+    from folio.ingest.embed import make_embedder
     from folio.ingest.index import make_client
     from folio.ingest.deps import make_repo
     from folio.ingest.gutenberg import benchmark_kinds_from_eval_cache
@@ -165,4 +166,4 @@ if __name__ == "__main__":
     kinds = benchmark_kinds_from_eval_cache(a.eval_cache) if a.eval_cache else None
     ids = frozenset(int(x) for x in Path(a.benchmark_ids).read_text().split()) if a.benchmark_ids else frozenset()
     cl = make_client(url=a.qdrant_url, path=None if a.qdrant_url else f"{a.ingest_dir}/qdrant")
-    print(build_books_index(make_repo(a.ingest_dir), cl, FastEmbedEmbedder(os.getenv("FOLIO_MODEL_CACHE"), os.getenv("HF_HUB_OFFLINE") == "1"), a.synopses, ids, a.collection, kinds), "books indexed in", a.collection)
+    print(build_books_index(make_repo(a.ingest_dir), cl, make_embedder(cache_dir=os.getenv("FOLIO_MODEL_CACHE"), local_files_only=os.getenv("HF_HUB_OFFLINE") == "1"), a.synopses, ids, a.collection, kinds), "books indexed in", a.collection)

@@ -67,12 +67,45 @@ class OnnxCrossEncoder:
         return out
 
 
+RERANK_SYSTEM = ("You rank passages by how well they help answer the question. Return `order`: the passage numbers, "
+                 "most useful first. Include every number exactly once.")
+RERANK_SCHEMA = {"type": "object", "properties": {"order": {"type": "array", "items": {"type": "integer"}}},
+                 "required": ["order"], "additionalProperties": False}
+
+
+class ClaudeReranker:
+    """LLM rerank: one headless Claude (Haiku) call per query orders the candidates (OpenAI has no rerank API).
+    Each call spends subscription usage: evals cap the questions (folio.eval.cli), stop at 98% of the window.
+    Passages are cut to `max_chars` to bound the prompt."""
+
+    def __init__(self, runner=None, max_chars: int = 1500):
+        self._runner, self.max_chars = runner, max_chars
+
+    def score(self, query, passages):
+        if not passages:
+            return []
+        if self._runner is None:
+            from folio.reader.claude_headless.runner import ClaudeRunner
+            self._runner = ClaudeRunner()
+        prompt = f"Question: {query}\n\n" + "\n\n".join(f"[{i + 1}] {p[:self.max_chars]}" for i, p in enumerate(passages))
+        order = self._runner.run_json(prompt, RERANK_SYSTEM, RERANK_SCHEMA).output["order"]
+        n, scores = len(passages), [-1.0 - 1e-6 * i for i in range(len(passages))]   # unranked: last, input order
+        seen: set[int] = set()
+        for rank, k in enumerate(order):
+            if 1 <= k <= n and k not in seen:
+                seen.add(k)
+                scores[k - 1] = float(n - rank)
+        return scores
+
+
 def resolve_reranker(name: str | None, models_dir: str | None = None) -> Reranker:
     """name = a MODELS key (weights under models_dir/<name>) or a directory holding onnx/model_quantized.onnx
-    and tokenizer.json. 'fake' gives FakeReranker."""
+    and tokenizer.json. 'fake' gives FakeReranker, 'claude' the Haiku LLM reranker."""
     name = name or DEFAULT_MODEL
     if name == "fake":
         return FakeReranker()
+    if name == "claude":
+        return ClaudeReranker()
     if name in MODELS:
         return OnnxCrossEncoder(Path(models_dir or "models") / name, MODELS[name][1])
     return OnnxCrossEncoder(name)

@@ -1,4 +1,5 @@
-"""Embedders: one interface, a real fastembed implementation (lazy import) and a deterministic fake for tests."""
+"""Embedders: one interface. LangChainEmbedder (hosted API, the default), FastEmbedEmbedder (local bge-small; its BM25
+sparse side is used by every embedder) and a deterministic fake for tests. Choose with make_embedder()."""
 from __future__ import annotations
 
 import hashlib
@@ -29,18 +30,14 @@ class FastEmbedEmbedder:
 
     dim = DENSE_DIM
 
-    def __init__(self, cache_dir: str | None = None, local_files_only: bool = False, threads: int | None = None,
-                 providers: list[str] | None = None):
-        """providers: onnxruntime providers for the dense model, e.g. ["CUDAExecutionProvider"] on the GPU notebook
-        (needs fastembed-gpu); None = CPU. The BM25 sparse model is CPU only and ignores it."""
+    def __init__(self, cache_dir: str | None = None, local_files_only: bool = False, threads: int | None = None):
         self._kw = {"cache_dir": cache_dir, "local_files_only": local_files_only, "threads": threads}
-        self._providers = providers
         self._d = self._s = None
 
     def _dense(self):
         if self._d is None:
             from fastembed import TextEmbedding
-            self._d = TextEmbedding(DENSE_MODEL, **self._kw, **({"providers": self._providers} if self._providers else {}))
+            self._d = TextEmbedding(DENSE_MODEL, **self._kw)
         return self._d
 
     def _sparse(self):
@@ -103,3 +100,124 @@ class FakeEmbedder:
     def sparse_query(self, text):
         i, v = self._sparse1(text)
         return i, [1.0] * len(v)
+
+
+class QueryCache:
+    """On-disk vector cache keyed by (model, sha256(text)): SQLite, float32 blobs. Re-running an eval then makes no
+    API calls for questions it has seen."""
+
+    def __init__(self, path: str):
+        import os
+        import sqlite3
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        self._db = sqlite3.connect(path, check_same_thread=False)
+        self._db.execute("CREATE TABLE IF NOT EXISTS v (k TEXT PRIMARY KEY, vec BLOB)")
+
+    @staticmethod
+    def key(model: str, text: str) -> str:
+        return model + ":" + hashlib.sha256(text.encode()).hexdigest()
+
+    def get(self, k: str) -> list[float] | None:
+        import array
+        row = self._db.execute("SELECT vec FROM v WHERE k=?", (k,)).fetchone()
+        return array.array("f", row[0]).tolist() if row else None
+
+    def put(self, k: str, vec: list[float]) -> None:
+        import array
+        self._db.execute("INSERT OR REPLACE INTO v VALUES (?, ?)", (k, array.array("f", vec).tobytes()))
+        self._db.commit()
+
+
+def _retryable(e: Exception) -> bool:
+    code = getattr(e, "status_code", None) or getattr(getattr(e, "response", None), "status_code", None)
+    return code == 429 or (isinstance(code, int) and code >= 500)
+
+
+class LangChainEmbedder:
+    """Dense vectors from any langchain_core Embeddings (a hosted API); sparse BM25 stays local (fastembed
+    tokenise + stem, no neural model; no embeddings API returns Qdrant BM25 vectors).
+
+    Each text is embedded once: ingest stores vectors in Qdrant, queries go through `cache` (QueryCache)."""
+
+    def __init__(self, lc, model: str, dim: int | None = None, batch: int = 128, sparse=None,
+                 cache: QueryCache | None = None, retries: int = 6, sleep=None):
+        import time
+        self.lc, self.model, self.batch, self.retries = lc, model, batch, retries
+        self._dim, self._sparse_emb, self.cache = dim, sparse, cache
+        self._sleep = sleep or time.sleep
+
+    def _call(self, fn, arg):
+        for attempt in range(self.retries + 1):
+            try:
+                return fn(arg)
+            except Exception as e:
+                if attempt == self.retries or not _retryable(e):
+                    raise
+                self._sleep(min(60.0, 2.0 ** attempt))
+
+    @property
+    def dim(self) -> int:
+        if self._dim is None:
+            self._dim = len(self.dense_query("dim"))
+        return self._dim
+
+    def dense(self, texts):
+        out: list[list[float]] = []
+        for i in range(0, len(texts), self.batch):
+            out.extend(self._call(self.lc.embed_documents, texts[i:i + self.batch]))
+        return out
+
+    def dense_query(self, text):
+        k = QueryCache.key(self.model, text)
+        if self.cache and (hit := self.cache.get(k)) is not None:
+            return hit
+        v = self._call(self.lc.embed_query, text)
+        if self.cache:
+            self.cache.put(k, v)
+        return v
+
+    def _sp(self):
+        if self._sparse_emb is None:
+            self._sparse_emb = FastEmbedEmbedder()
+        return self._sparse_emb
+
+    def sparse(self, texts):
+        return self._sp().sparse(texts)
+
+    def sparse_query(self, text):
+        return self._sp().sparse_query(text)
+
+
+def _lc_embeddings(provider: str, model: str, dim: int | None):
+    """Provider package imported lazily; add a provider here and pin its langchain package."""
+    if provider == "openai":
+        from langchain_openai import OpenAIEmbeddings
+        return OpenAIEmbeddings(model=model, **({"dimensions": dim} if dim else {}))
+    raise ValueError(f"unknown EMBEDDINGS_PROVIDER {provider!r}")
+
+
+def make_embedder(kind: str | None = None, env=None, **fastembed_kw):
+    """FOLIO_EMBEDDINGS=api (default) | fastembed | fake. api: EMBEDDINGS_PROVIDER (openai), EMBEDDINGS_MODEL
+    (text-embedding-3-small), EMBEDDINGS_DIM (optional), EMBEDDINGS_BATCH (128), the provider's key
+    (OPENAI_API_KEY); query vectors cached under FOLIO_EMB_CACHE (data/emb_cache)."""
+    import os
+    env = os.environ if env is None else env
+    kind = kind or env.get("FOLIO_EMBEDDINGS", "api")
+    if kind == "fake":
+        return FakeEmbedder()
+    sparse = FastEmbedEmbedder(**fastembed_kw)
+    if kind == "fastembed":
+        return sparse
+    if kind != "api":
+        raise ValueError(f"unknown FOLIO_EMBEDDINGS {kind!r}")
+    provider = env.get("EMBEDDINGS_PROVIDER", "openai")
+    model = env.get("EMBEDDINGS_MODEL", "text-embedding-3-small")
+    dim = int(env["EMBEDDINGS_DIM"]) if env.get("EMBEDDINGS_DIM") else None
+    cache_dir = env.get("FOLIO_EMB_CACHE", "data/emb_cache")
+    return LangChainEmbedder(_lc_embeddings(provider, model, dim), f"{provider}/{model}", dim,
+                             int(env.get("EMBEDDINGS_BATCH", "128")), sparse, QueryCache(os.path.join(cache_dir, "queries.sqlite")))
+
+
+def model_name(emb) -> str:
+    """Name stored on every point, so a query embedder of another model fails loudly."""
+    return getattr(emb, "model", None) or (DENSE_MODEL if isinstance(emb, FastEmbedEmbedder) else "fake")

@@ -97,3 +97,15 @@ def test_fake_runner_and_langchain_adapter():
     assert make_json_runnable(fr, "sys", {"type": "object"}).invoke("hello") == {"answer": "a b c"}
     kinds = list(fr.stream("p", "s"))
     assert [k for k, _ in kinds] == ["delta", "result"] and fr.calls == 2 and fr.prompts == ["hello", "p"]
+
+
+def test_only_haiku_models_run(monkeypatch):
+    import pytest
+    r = ClaudeRunner(model="claude-haiku-5-5")
+    assert "claude-haiku-5-5" in r._argv("s", [], None, None)
+    for bad in ("claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2"):
+        with pytest.raises(ValueError):
+            r._argv("s", [], bad, None)
+    monkeypatch.setenv("FOLIO_READER_MODEL", "claude-opus-5-5")
+    with pytest.raises(ValueError):
+        ClaudeRunner()._argv("s", [], None, None)
