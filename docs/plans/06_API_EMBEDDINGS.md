@@ -57,11 +57,12 @@ LangChain today is `langchain-core==1.8.5` plus `langgraph==1.2.24`, used only b
 ## 4. Points to settle with the user (do not guess)
 
 1. **Keep BM25 sparse local?** The hybrid search needs Qdrant sparse vectors. fastembed BM25 is tokenising and stemming, with no neural model, and costs well under a millisecond per chunk. No embeddings API returns Qdrant-style BM25 vectors. Recommendation: keep it local and say so in the docs. "All on the API" otherwise means dropping hybrid search.
-2. **Provider.**
-   - Recommendation: Voyage AI through `langchain-voyageai`. One key covers both embeddings and rerank, and it is the embeddings provider Anthropic's docs point to.
-   - Alternatives: OpenAI `text-embedding-3-small` (`langchain-openai`, no rerank), or Cohere (`langchain-cohere`, embed plus rerank).
-   - The user supplies the key. Check the provider's current price and free allowance before the full run.
-3. **Synopsis model:** see 3.5.
+2. **Provider: decided by the user on 2026-12-02.**
+   - Embeddings: **OpenAI** through `langchain-openai` (`OpenAIEmbeddings`, key `OPENAI_API_KEY`). Default model `text-embedding-3-small` (1536-d; `dimensions=` may shorten it). Set `EMBEDDINGS_PROVIDER=openai`. Build the factory so the provider stays an env value.
+   - The user also named a free **"grok" API** for the LLM side. It is still open whether that means xAI Grok (`langchain-xai`, `ChatXAI`, key `XAI_API_KEY`) or Groq (`langchain-groq`, `ChatGroq`, key `GROQ_API_KEY`); the VM agent is confirming with the user. Neither offers an embeddings or rerank endpoint, so its likely uses are the chat-model jobs: synopses, and possibly an LLM reranker (see the next point). Write the chat-model factory so both providers are one env value apart (`LLM_PROVIDER=xai|groq`, `LLM_MODEL`).
+   - **Rerank:** OpenAI has no rerank API. Options for the user: (a) keep MiniLM ONNX local, about 3 s/query of CPU; (b) an LLM reranker on the free grok API (one call scoring the top-k candidates per query; watch the free-tier rate limits during evals); (c) skip rerank in the API setup. Until the user picks, keep `minilm` working and add the LLM reranker behind `*_RERANK_MODEL=llm`.
+   - The user supplies the keys. Check the current price and free allowance before the full run.
+3. **Synopsis model:** see 3.5. A free grok chat model is not Claude, so it satisfies the "never Claude" rule. Confirm with the user.
 
 ## 5. Cost size (estimate; measure on the first 20 books)
 
