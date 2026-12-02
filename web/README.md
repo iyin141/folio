@@ -13,7 +13,7 @@ tokens in `app/globals.css`, shared components in `components/ui/`). Fonts: Barl
 ```bash
 cd web
 pnpm install
-NEXT_PUBLIC_MOCK=1 pnpm dev          # http://localhost:3010   (PowerShell: $env:NEXT_PUBLIC_MOCK=1; pnpm dev)
+NEXT_PUBLIC_MOCK=1 pnpm dev          # http://localhost:3040   (PowerShell: $env:NEXT_PUBLIC_MOCK=1; pnpm dev)
 ```
 
 `NEXT_PUBLIC_MOCK=1` points the client at `/mock/*`, a Next route handler (`app/mock/[[...path]]/route.ts`) that serves
@@ -24,7 +24,7 @@ NEXT_PUBLIC_MOCK=1 pnpm dev          # http://localhost:3010   (PowerShell: $env
 ## Run against the real API
 
 ```bash
-NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm dev      # a local uvicorn; CORS must allow http://localhost:3010
+NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm dev      # a local uvicorn; CORS must allow http://localhost:3040
 ```
 
 Behind the compose nginx the default `NEXT_PUBLIC_API_URL=/api` is right (nginx strips `/api/` and proxies to `api:8000`).
@@ -38,7 +38,7 @@ Endpoints the real backend does not have yet (the UI proposes their shape in `li
 
 ```bash
 pnpm exec playwright install chromium       # once
-pnpm test:e2e                                # builds with the mock on, serves on :3010, runs e2e/, writes screenshots/
+pnpm test:e2e                                # builds with the mock on, serves on :3040, runs e2e/, writes screenshots/
 pnpm typecheck
 SHOTS=1 PW_CHANNEL=chrome pnpm test:e2e screens.spec.ts   # review screenshots, dark and light, 1280 and 375
 ```

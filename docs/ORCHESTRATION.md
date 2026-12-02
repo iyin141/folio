@@ -97,7 +97,7 @@ module import time of anything the API process loads.
 - Ports and compose project names (only if you need a server):
   B0 8100 / `folio-infra`, B2 8101 / `folio-eval`, B1 8102 + Qdrant 6340 /
   `folio-ingest`, B3a 8103 / `folio-reader`, B3b 8104 + Qdrant 6341 /
-  `folio-retrieval`, U1 3010. Taken on this PC, never use: 80, 3000, 3002, 5433,
+  `folio-retrieval`, U1 3040 (was 3010). Taken on this PC, never use: 80, 3000, 3002, 3010, 5433,
   8000-8030, 12000-12500.
 - Git Bash: prefix `docker compose exec` with `MSYS_NO_PATHCONV=1`.
 - Never `source` a `.env`; load with python-dotenv inside a process.

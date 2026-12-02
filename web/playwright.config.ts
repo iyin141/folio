@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Builds with the mock API switched on, serves `next start` on PW_PORT (default 3010), runs the specs.
-const PORT = process.env.PW_PORT ?? "3010";   // 3010 can be taken (another local stack publishes it)
+// Builds with the mock API switched on, serves `next start` on PW_PORT (default 3040), runs the specs.
+const PORT = process.env.PW_PORT ?? "3040";   // 3010 is taken here by firecrawl-logs-api; override with PW_PORT if 3040 is busy
 export default defineConfig({
   testDir: "./e2e",
   timeout: 45_000,

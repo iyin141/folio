@@ -113,7 +113,7 @@ TypeScript types are checked against them in `tests/api/test_contract.py`.
 
 ```bash
 cd web && pnpm install
-NEXT_PUBLIC_MOCK=1 pnpm dev          # http://localhost:3010, synthetic data, "mock data" badge in the header
+NEXT_PUBLIC_MOCK=1 pnpm dev          # http://localhost:3040, synthetic data, "mock data" badge in the header
 ```
 
 **Local tests:**
