@@ -32,7 +32,7 @@ x-app-env: &app-env
 
 services:
   api:
-    build: { context: ., target: worker, args: { EXTRA_PIP: "${EXTRA_PIP:-}" } }
+    build: { context: ., target: worker, args: { EXTRA_PIP: "${EXTRA_PIP:-}", APP_UID: "${APP_UID:-1000}" } }
     image: folio-worker:local
     # /ask runs the Claude reader in this process, so the API uses the worker image (Node + the pinned claude CLI)
     # and the same Claude login mount as the worker.
@@ -57,7 +57,7 @@ services:
     restart: unless-stopped
 
   worker:
-    build: { context: ., target: worker, args: { EXTRA_PIP: "${EXTRA_PIP:-}" } }
+    build: { context: ., target: worker, args: { EXTRA_PIP: "${EXTRA_PIP:-}", APP_UID: "${APP_UID:-1000}" } }
     image: folio-worker:local
     # Queues ingest, embed, eval and uploads. `-B` runs Celery beat inside this worker (the hourly purge of expired
     # uploads), so keep ONE worker replica: two would each fire the schedule.

@@ -23,13 +23,15 @@ RUN pip install --retries 10 --find-links /wheelhouse --no-deps .
 
 FROM python:3.12-slim AS runtime
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH=/opt/venv/bin:$PATH HOME=/home/folio
-RUN useradd --uid 1000 --create-home --home-dir /home/folio folio
+# APP_UID: match the host user that owns the mounted ~/.claude (its credentials file is mode 600)
+ARG APP_UID=1000
+RUN useradd --uid ${APP_UID} --create-home --home-dir /home/folio folio
 COPY --from=builder /opt/venv /opt/venv
 WORKDIR /app
 COPY alembic.ini ./
 COPY migrations migrations
-RUN mkdir -p /app/data && chown 1000:1000 /app/data   # named volume inherits this owner
-USER 1000:1000
+RUN mkdir -p /app/data && chown ${APP_UID}:${APP_UID} /app/data   # named volume inherits this owner
+USER ${APP_UID}:${APP_UID}
 
 FROM runtime AS api
 EXPOSE 8000
@@ -41,10 +43,11 @@ RUN npm config set fetch-retries 10 && npm install -g @anthropic-ai/claude-code@
 
 # Claude (headless `claude -p`) runs here; compose also runs the API from this image, since /ask calls the reader in-process.
 FROM runtime AS worker
+ARG APP_UID=1000
 USER root
 COPY --from=claude-cli /usr/local/bin/node /usr/local/bin/node
 COPY --from=claude-cli /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe /usr/local/bin/claude && claude --version
-USER 1000:1000
+USER ${APP_UID}:${APP_UID}
 ENV CLAUDE_CONFIG_DIR=/home/folio/.claude
 CMD ["celery", "-A", "folio.worker", "worker", "-Q", "ingest,embed,eval,uploads", "--concurrency", "2", "--loglevel", "INFO", "-B", "-s", "/tmp/celerybeat-schedule"]
