@@ -192,7 +192,8 @@ def _lc_embeddings(provider: str, model: str, dim: int | None):
     """Provider package imported lazily; add a provider here and pin its langchain package."""
     if provider == "openai":
         from langchain_openai import OpenAIEmbeddings
-        return OpenAIEmbeddings(model=model, **({"dimensions": dim} if dim else {}))
+        # no tiktoken length check: units are far under the 8191-token limit, and it downloads a BPE file at first use
+        return OpenAIEmbeddings(model=model, check_embedding_ctx_length=False, **({"dimensions": dim} if dim else {}))
     raise ValueError(f"unknown EMBEDDINGS_PROVIDER {provider!r}")
 
 
