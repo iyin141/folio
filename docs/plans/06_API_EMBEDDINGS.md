@@ -43,10 +43,10 @@ LangChain today is `langchain-core==1.8.5` plus `langgraph==1.2.24`, used only b
    - Add a small on-disk cache for query embeddings, keyed by (model, sha256(text)), under `/app/data/emb_cache`. Eval reruns over 10k NarrativeQA questions then cost nothing the second time.
    - Re-ingest must skip unchanged chunks. It already reports `unchanged`; keep that.
 4. **Reranker behind the same switch.** Add an API reranker implementing `Reranker`, set with `FOLIO_RERANK_MODEL=api` and `RERANK_PROVIDER`/`RERANK_MODEL`. Use LangChain's document compressors (`VoyageAIRerank` in `langchain-voyageai`, `CohereRerank` in `langchain-cohere`). Keep `minilm` as an option; do not delete the ONNX path.
-5. **Synopses (step 10) through a LangChain chat model on an API,** replacing the GPU notebook:
+5. **Synopses (step 10) through the Claude headless adapter,** replacing the GPU notebook:
    - About 200 tokens per book, generated once and cached in `data/synopses.jsonl`.
-   - The user's earlier rule says synopses are never written by Claude. Use a small non-Claude hosted model, or ask the user to lift the rule.
-   - Until then the no-LLM fallback (title, author, subjects, opening text) stays, and it already works.
+   - Use the Claude headless adapter (Haiku). The user lifted the "never Claude" rule for synopses on 2026-12-02.
+   - Keep the no-LLM fallback (title, author, subjects, opening text) as the `books_nollm` ablation (runbook 10.2).
 6. **Config and docs.**
    - Add the new variables to `.env.example`, one per line, with the comment on its own line. Compose reads `KEY=   # text` as the value `# text`; see the commit `.env.example: S2_API_KEY comment...` in Paperlens.
    - In `docker-compose.yml`, pass the variables to `api` and `worker`.
@@ -59,10 +59,10 @@ LangChain today is `langchain-core==1.8.5` plus `langgraph==1.2.24`, used only b
 1. **Keep BM25 sparse local?** The hybrid search needs Qdrant sparse vectors. fastembed BM25 is tokenising and stemming, with no neural model, and costs well under a millisecond per chunk. No embeddings API returns Qdrant-style BM25 vectors. Recommendation: keep it local and say so in the docs. "All on the API" otherwise means dropping hybrid search.
 2. **Provider: decided by the user on 2026-12-02.**
    - Embeddings: **OpenAI** through `langchain-openai` (`OpenAIEmbeddings`, key `OPENAI_API_KEY`). Default model `text-embedding-3-small` (1536-d; `dimensions=` may shorten it). Set `EMBEDDINGS_PROVIDER=openai`. Build the factory so the provider stays an env value.
-   - The user also named a free **"grok" API** for the LLM side. It is still open whether that means xAI Grok (`langchain-xai`, `ChatXAI`, key `XAI_API_KEY`) or Groq (`langchain-groq`, `ChatGroq`, key `GROQ_API_KEY`); the VM agent is confirming with the user. Neither offers an embeddings or rerank endpoint, so its likely uses are the chat-model jobs: synopses, and possibly an LLM reranker (see the next point). Write the chat-model factory so both providers are one env value apart (`LLM_PROVIDER=xai|groq`, `LLM_MODEL`).
-   - **Rerank:** OpenAI has no rerank API. Options for the user: (a) keep MiniLM ONNX local, about 3 s/query of CPU; (b) an LLM reranker on the free grok API (one call scoring the top-k candidates per query; watch the free-tier rate limits during evals); (c) skip rerank in the API setup. Until the user picks, keep `minilm` working and add the LLM reranker behind `*_RERANK_MODEL=llm`.
+   - **LLM side: the existing Claude headless setup (user decision, 2026-12-02; this replaces the "grok" idea).** Any chat-model job goes through the reader's `claude -p` adapter (Folio `folio/reader/claude_headless/adapter.py`, the LangChain `RunnableLambda`; Paperlens the same headless reader in `packages/reader`). It runs on the user's subscription with `claude-haiku-5-5` and a JSON schema. No new LLM provider, key or package.
+   - **Rerank:** OpenAI has no rerank API. Add an LLM reranker on the same Claude headless adapter (one call per query that scores the top-k candidates and returns the order as JSON), behind `*_RERANK_MODEL=claude`. Keep `minilm` working as the fallback. **Budget caveat:** every reranked query becomes one Claude call, so a full retrieval eval (10,557 NarrativeQA or 1,005 QASPER questions per method) spends subscription usage. The eval runner must apply the same per-run question cap as the reader (200), and all Claude work stops at 98% of the 5-hour window.
    - The user supplies the keys. Check the current price and free allowance before the full run.
-3. **Synopsis model:** see 3.5. A free grok chat model is not Claude, so it satisfies the "never Claude" rule. Confirm with the user.
+3. **Synopsis model:** settled. The user chose the Claude headless setup (2026-12-02), which lifts the earlier "synopses never from Claude" rule. Generate them once with Haiku through the `claude -p` adapter, about 200 tokens per book, cached in `data/synopses.jsonl`, and stop at 98% of the usage window.
 
 ## 5. Cost size (estimate; measure on the first 20 books)
 
