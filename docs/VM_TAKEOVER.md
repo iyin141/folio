@@ -1,8 +1,10 @@
 # Folio: VM takeover guide
 
 For the agent that takes Folio over on the Oracle VM. Read all of it before running anything. Start only when
-`docs/GO` exists on branch `folio/integration` (it holds the word `go`, a timestamp and the branch head this guide
-was written against).
+`go.md` exists at the repository root on branch `folio/integration`: the PC agent writes it last, when all PC work is
+done (it holds the word `go`, a timestamp, the branch head and what is live). `docs/GO` is an older copy of the same
+signal. Lighthouse results from the PC are in `docs/LIGHTHOUSE_2026-12-02.md`; re-run them on the VM after the data
+load.
 
 ## 1. Where things stand (PC work is finished)
 
