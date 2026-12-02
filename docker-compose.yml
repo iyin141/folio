@@ -192,6 +192,7 @@ services:
       NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?set LANGFUSE_NEXTAUTH_SECRET in .env}
       SALT: ${LANGFUSE_SALT:?set LANGFUSE_SALT in .env}
       NEXTAUTH_URL: ${LANGFUSE_NEXTAUTH_URL:-http://localhost:3100}
+      HOSTNAME: 0.0.0.0     # Next.js binds this; without it the 127.0.0.1 healthcheck is refused
       TELEMETRY_ENABLED: "false"
     ports:
       - "127.0.0.1:${LANGFUSE_PORT:-3100}:3000"
