@@ -24,7 +24,8 @@ dependencies = [
 [project.optional-dependencies]
 eval = ["datasets==3.2.0", "langfuse==2.60.3"]
 ingest = ["qdrant-client==1.14.2", "fastembed==0.6.1"]
-galaxy = ["umap-learn==0.5.7"]
+# scikit-learn pin: 1.8 removed check_array(force_all_finite=), which umap-learn 0.5.7 still passes
+galaxy = ["umap-learn==0.5.7", "scikit-learn==1.7.2"]
 
 [dependency-groups]
 dev = [
