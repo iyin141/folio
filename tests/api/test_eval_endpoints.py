@@ -19,7 +19,7 @@ class MemStore:
     def list_runs(self):
         return sorted((r.summary() for r in self.runs.values()), key=lambda r: (r.created_at, r.id), reverse=True)
 
-    def get_run(self, rid):
+    def get_run(self, rid, max_results=None):
         return self.runs.get(rid)
 
 

@@ -136,7 +136,7 @@ def world(tmp_path, monkeypatch):
     o[deps.get_retriever] = lambda: QdrantRetriever(client, emb)
     o[ask_router.get_retriever] = lambda: TwoStageRetriever(client, emb)
     o[ask_router.get_reader] = lambda: ClaudeReader(runner=runner)
-    o[eval_router.get_store] = lambda: SimpleNamespace(list_runs=lambda: [], get_run=lambda i: None)
+    o[eval_router.get_store] = lambda: SimpleNamespace(list_runs=lambda: [], get_run=lambda i, max_results=None: None)
 
     def browser():                       # a fresh cookie jar = a new session
         return TestClient(app, base_url="http://testserver")

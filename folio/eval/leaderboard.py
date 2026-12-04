@@ -110,9 +110,12 @@ def build_leaderboard(runs: list[RunSummary], budget: str = "4k", get_run=None) 
                  if base and (base.metrics.get(f"recall_proxy@{k}") or {}).get("mean") is not None}
         if curve:
             row["recall_curve"] = curve
-        stages = stage_samples(get_run(base.id)) if base and get_run and get_run(base.id) else {}
-        if rdr and rdr is not base and get_run and get_run(rdr.id):
-            if reader := stage_samples(get_run(rdr.id)).get("reader"):
+        # only MAX_SAMPLES rows per run are used: loading all 10,557 rows made the API worker miss uvicorn's liveness check
+        load = (lambda i: get_run(i, max_results=MAX_SAMPLES)) if get_run else (lambda i: None)
+        base_run = load(base.id) if base else None
+        stages = stage_samples(base_run) if base_run else {}
+        if rdr and rdr is not base and (rdr_run := load(rdr.id)):
+            if reader := stage_samples(rdr_run).get("reader"):
                 stages["reader"] = reader
         if stages:
             row["stages"] = stages

@@ -74,12 +74,13 @@ class DbRunStore:
             runs = [_summary(r) for r in s.scalars(select(EvalRun))]
         return sorted(runs, key=lambda r: (r.created_at, r.id), reverse=True)
 
-    def get_run(self, run_id: str) -> RunRecord | None:
+    def get_run(self, run_id: str, max_results: int | None = None) -> RunRecord | None:
         with self.S() as s:
             pk = self._pk(s, run_id)
             if pk is None:
                 return None
-            rows = s.scalars(select(EvalResult).where(EvalResult.run_id == pk).order_by(EvalResult.id)).all()
+            q = select(EvalResult).where(EvalResult.run_id == pk).order_by(EvalResult.id)
+            rows = s.scalars(q if max_results is None else q.limit(max_results)).all()
             return RunRecord(**_summary(s.get(EvalRun, pk)).model_dump(), results=[_qresult(r) for r in rows])
 
 

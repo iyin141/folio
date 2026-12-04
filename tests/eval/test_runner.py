@@ -91,6 +91,8 @@ def test_cli_and_store(tmp_path):
     assert by["4k"].n_reader == 4 and by["2k"].n_reader == 0 and by["8k"].n_reader == 0
     full = JsonFileStore(res).get_run(by["4k"].id)
     assert len(full.results) == 4 and JsonFileStore(res).get_run("nope") is None
+    # the API leaderboard loads only the first rows: a full 10k-row run killed the worker on the VM
+    assert JsonFileStore(res).get_run(by["4k"].id, max_results=2).results == full.results[:2]
 
 
 class DeepRetriever:

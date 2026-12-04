@@ -64,7 +64,7 @@ class RunRecord(RunSummary):
 class RunStore(Protocol):
     def save_run(self, run: RunRecord) -> str: ...
     def list_runs(self) -> list[RunSummary]: ...          # newest first
-    def get_run(self, run_id: str) -> RunRecord | None: ...
+    def get_run(self, run_id: str, max_results: int | None = None) -> RunRecord | None: ...
 
 
 class JsonFileStore:
@@ -83,6 +83,9 @@ class JsonFileStore:
                 for p in self.root.glob("*.json")]
         return sorted(runs, key=lambda r: (r.created_at, r.id), reverse=True)
 
-    def get_run(self, run_id: str) -> RunRecord | None:
+    def get_run(self, run_id: str, max_results: int | None = None) -> RunRecord | None:
         p = self.root / f"{Path(run_id).name}.json"   # .name: no path traversal from the API
-        return RunRecord.model_validate_json(p.read_text(encoding="utf-8")) if p.is_file() else None
+        if not p.is_file():
+            return None
+        run = RunRecord.model_validate_json(p.read_text(encoding="utf-8"))
+        return run if max_results is None else run.model_copy(update={"results": run.results[:max_results]})
