@@ -35,7 +35,7 @@ USER ${APP_UID}:${APP_UID}
 
 FROM runtime AS api
 EXPOSE 8000
-CMD ["uvicorn", "folio.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["uvicorn", "folio.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
 
 # The pinned Claude CLI, in its own stage so code changes never re-run the npm download (host CLI here: 2.1.305).
 FROM node:22-slim AS claude-cli

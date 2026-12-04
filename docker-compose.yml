@@ -44,7 +44,8 @@ services:
     image: folio-worker:local
     # /ask runs the Claude reader in this process, so the API uses the worker image (Node + the pinned claude CLI)
     # and the same Claude login mount as the worker.
-    command: ["uvicorn", "folio.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    # one worker: uvicorn's multi-worker supervisor kills a worker that misses a 5 s ping (a model load on a busy VM)
+    command: ["uvicorn", "folio.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
     environment:
       <<: *app-env
       CLAUDE_CONFIG_DIR: /home/folio/.claude
