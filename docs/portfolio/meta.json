@@ -1,0 +1,34 @@
+{
+  "slug": "folio",
+  "title": "Folio",
+  "summary": "Ask a library of public-domain books and see which books and passages every answer came from.",
+  "status": "in progress",
+  "year": 2026,
+  "tags": [
+    "AI",
+    "Backend",
+    "Full-stack"
+  ],
+  "stack": [
+    "Python",
+    "FastAPI",
+    "LangChain",
+    "LangGraph",
+    "OpenAI embeddings",
+    "Qdrant",
+    "PostgreSQL",
+    "Redis",
+    "Celery",
+    "Claude",
+    "Next.js",
+    "React",
+    "Docker"
+  ],
+  "links": {
+    "repo": "https://github.com/iyin141/folio"
+  },
+  "featured": false,
+  "cover": "ask-desktop.png",
+  "order": 5,
+  "draft": false
+}
