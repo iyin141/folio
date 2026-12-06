@@ -52,7 +52,7 @@ so their intervals are wide. Recall is a proxy (a reference answer appears in th
 What it says: hybrid search beats either half alone; book summaries help routing (two-stage 0.505 against 0.416 without them on NarrativeQA, 0.681 against 0.518 on QuALITY);
 routing is not the main loss, because even the right book gives only 0.074 F1; most failures in the explorer are "right book, wrong passage".
 Median latency under load: 4 to 5 s for the first-stage methods, 15 to 20 s with re-ranking and the reader. Equivalent cost about $1.7 per 1,000 questions (not billed; subscription).
-Haiku usage: the whole run stayed under 80% of the 5-hour window and 59% of the weekly one.
+Haiku usage: the 5-hour window peaked at 81% (the job stops itself at 90%); the weekly window reached 59%.
 
 ## What failed, and the fix
 
@@ -77,7 +77,7 @@ Haiku usage: the whole run stayed under 80% of the 5-hour window and 59% of the 
 1. **Going public** (nginx vhost, domain, firewall): not done by design. Say when.
 2. **Langfuse account and keys**, if you want traces.
 3. **Fix the VM Firecrawl proxy** (or tell me to point Folio at a different fetcher) to enable link uploads.
-4. **Dead disk-growth risk:** Docker images and build cache on the VM; I cleared the build cache once with your OK and will not prune without asking.
+4. **Disk:** it reached 89% during the rebuilds and parsing and is now 77%. I cleared the Docker build cache once with your OK and will not prune again without asking.
 5. **Revoke the Kaggle token** pasted in the chat when the work is finished.
 
 ## Runbook gaps (worth fixing in `docs/VM_RUNBOOK.md`)
