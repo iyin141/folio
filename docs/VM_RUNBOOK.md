@@ -224,3 +224,15 @@ dc down                   # keeps volumes; add -v only to wipe data (qdrant, pos
 ```
 
 Never run `dc down -v` on a VM where `pg_backups` has the only copy you need: it lives in a named volume of the same project.
+
+## 8. Deploying from GitHub Actions
+
+`.github/workflows/deploy-to-vm.yaml` redeploys Folio when the `folio/release` branch is pushed, or by hand from the Actions tab. Pushing any other branch never deploys.
+
+```bash
+git push origin folio/integration:folio/release
+```
+
+On the VM it stops before changing anything if `~/folio` has local edits to tracked files or no `.env`. Otherwise it fast-forwards `~/folio` to `folio/release`, builds (a failed build leaves the running stack alone), runs `docker compose up -d` and `alembic upgrade head`, and checks `/api/health` and `/` on `NGINX_PORT` from `.env`. The `restore` and `local-llm` profiles are not started.
+
+Repository secrets: `VM_HOST`, `VM_USER`, `SSH_PRIVATE_KEY`, and optionally `VM_SSH_PORT` (default 22) and `DEPLOY_KNOWN_HOSTS` (the VM's host key line; without it the workflow reads the key with `ssh-keyscan`).

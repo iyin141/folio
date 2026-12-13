@@ -1,0 +1,108 @@
+# Deploys Folio to the Oracle VM, following docs/VM_RUNBOOK.md (steps 3 to 5).
+#
+# When it runs: a push to the `folio/release` branch, or by hand (Actions > Deploy Folio to vm > Run workflow).
+# Pushing `folio/integration` or any other branch never deploys. To deploy: `git push origin folio/integration:folio/release`.
+#
+# What it does on the VM, in ~/folio (a git checkout, compose project folio):
+#   1. stops before changing anything if ~/folio or its .env is missing, or tracked files have local edits
+#   2. fast-forwards ~/folio to folio/release (a local commit on the VM stops the deploy)
+#   3. builds; if the build fails, the running containers are left as they are
+#   4. starts the new containers, runs the Alembic migrations, and checks /api/health through Folio's nginx
+# It never runs `down -v`, never prunes, and touches no other project on the VM. Ingest, synopses and eval runs
+# (runbook steps 8 to 14) are not part of a deploy.
+#
+# Secrets (Settings > Secrets and variables > Actions), the same names as the other VM workflows:
+#   VM_HOST, VM_USER, SSH_PRIVATE_KEY   required
+#   VM_SSH_PORT                         optional, default 22
+#   DEPLOY_KNOWN_HOSTS                  optional: the VM's host key line(s); without it the key is read with ssh-keyscan
+name: Deploy Folio to vm
+run-name: ${{ github.actor }} is deploying Folio to vm
+on:
+  push:
+    branches:
+      - folio/release
+  workflow_dispatch:
+
+# one deploy at a time: a second push waits instead of building alongside the first
+concurrency:
+  group: deploy-folio-to-vm
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VM_HOST: ${{ secrets.VM_HOST }}
+      VM_USER: ${{ secrets.VM_USER }}
+      VM_SSH_PORT: ${{ secrets.VM_SSH_PORT }}
+      DEPLOY_BRANCH: folio/release
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$VM_HOST" ] || [ -z "$VM_USER" ] || [ -z "$SSH_PRIVATE_KEY" ]; then
+            echo "VM_HOST, VM_USER and SSH_PRIVATE_KEY must be set as repository secrets"; exit 1
+          fi
+          PORT="${VM_SSH_PORT:-22}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$PORT" -H "$VM_HOST" >> ~/.ssh/known_hosts
+          fi
+          printf 'Host vm\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/id_ed25519\n  ServerAliveInterval 30\n' \
+            "$VM_HOST" "$VM_USER" "$PORT" > ~/.ssh/config
+
+      - name: Pull, build, migrate and check
+        run: |
+          ssh vm "DEPLOY_BRANCH=$DEPLOY_BRANCH bash -s" <<'EOF'
+          set -e
+          cd ~/folio 2>/dev/null || { echo "~/folio does not exist; see docs/VM_RUNBOOK.md step 1"; exit 1; }
+          [ -f .env ] || { echo "~/folio/.env is missing; see docs/VM_RUNBOOK.md step 2"; exit 1; }
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            echo "~/folio has local edits to tracked files; nothing was changed. Commit or stash them on the VM first:"
+            git status --short --untracked-files=no
+            exit 1
+          fi
+
+          # the VM follows folio/release, fast-forward only
+          echo "Before: $(git rev-parse --abbrev-ref HEAD) $(git rev-parse --short HEAD)"
+          git fetch origin "$DEPLOY_BRANCH"
+          if git show-ref --verify --quiet "refs/heads/$DEPLOY_BRANCH"; then git checkout "$DEPLOY_BRANCH"; else git checkout -b "$DEPLOY_BRANCH" "origin/$DEPLOY_BRANCH"; fi
+          git merge --ff-only "origin/$DEPLOY_BRANCH"
+          echo "After: $(git rev-parse --short HEAD) $(git log -1 --format=%s)"
+          df -h ~ | tail -1
+
+          # 1. build; if it fails, exit and leave the old containers running
+          if ! docker compose build; then
+            echo "Build failed; the old containers are still running"
+            exit 1
+          fi
+
+          # 2. build succeeded: recreate what changed (never `down -v`, it deletes data), then migrate
+          docker compose up -d
+          docker compose run --rm api alembic upgrade head
+
+          # 3. checks (retry up to 40 times, 3 s apart: the api loads models on start)
+          NGINX_PORT=$(grep -E '^NGINX_PORT=' .env | tail -1 | cut -d= -f2- | tr -d ' "')
+          NGINX_PORT="${NGINX_PORT:-80}"
+          check() {
+            name="$1"; shift
+            for i in $(seq 1 40); do
+              if "$@" </dev/null > /dev/null 2>&1; then echo "OK: $name"; return 0; fi
+              sleep 3
+            done
+            echo "FAILED: $name"
+            docker compose ps
+            docker compose logs --tail 50 api web nginx
+            exit 1
+          }
+          check "api /api/health" curl -fsS "http://127.0.0.1:$NGINX_PORT/api/health"
+          check "web /" curl -fsS "http://127.0.0.1:$NGINX_PORT/"
+          docker compose ps --format '{{.Service}} {{.Status}}'
+          echo "Deploy succeeded: $(git rev-parse --short HEAD)"
+          EOF
