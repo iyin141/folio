@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv venv .venv
-      - run: UV_HTTP_RETRIES=10 uv pip install --python .venv -e . pytest==8.3.5 ruff==0.11.8 sqlalchemy==2.0.40 alembic==1.15.2 "psycopg[binary]==3.2.6" celery==5.5.2 redis==5.2.1 prometheus-client==0.21.1
+      - run: UV_HTTP_RETRIES=10 uv pip install --python .venv -e ".[ingest,eval]" pytest==8.3.5 ruff==0.11.8 sqlalchemy==2.0.40 alembic==1.15.2 "psycopg[binary]==3.2.6" celery==5.5.2 redis==5.2.1 prometheus-client==0.21.1
       - run: .venv/bin/ruff check .
       - run: .venv/bin/python -m pytest
 

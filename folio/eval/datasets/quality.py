@@ -48,5 +48,6 @@ def unmapped_report(questions: list[Question]) -> dict:
 def download_quality(cache_dir) -> None:  # DEFERRED-VM: never called by tests
     import urllib.request
     from pathlib import Path
-    out = Path(cache_dir); out.mkdir(parents=True, exist_ok=True)
+    out = Path(cache_dir)
+    out.mkdir(parents=True, exist_ok=True)
     urllib.request.urlretrieve(URL, out / CACHE_NAME)

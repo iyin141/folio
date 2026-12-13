@@ -37,7 +37,8 @@ def download_narrativeqa(cache_dir) -> None:  # DEFERRED-VM: never called by tes
     from pathlib import Path
 
     from datasets import load_dataset  # lazy: needs the `datasets` package, see NEEDS.md
-    out = Path(cache_dir); out.mkdir(parents=True, exist_ok=True)
+    out = Path(cache_dir)
+    out.mkdir(parents=True, exist_ok=True)
     with open(out / CACHE_NAME, "w", encoding="utf-8") as f:
         for row in load_dataset(HF_NAME, split="test"):
             row["document"]["text"] = ""   # stories are ingested via Gutenberg, not from here

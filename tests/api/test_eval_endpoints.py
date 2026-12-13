@@ -57,7 +57,8 @@ def test_leaderboard_has_recall_curve_and_stage_samples():
 
 
 def test_citations_overlap_margin_note():
-    ev = lambda b, s, e: {"book_id": b, "start_char": s, "end_char": e}
+    def ev(b, s, e):
+        return {"book_id": b, "start_char": s, "end_char": e}
     res = [QX(qid="q1", question="Who?", evidence=[ev(11, 100, 200), ev(12, 0, 50)], correct=True),
            QX(qid="q2", question="Where?", evidence=[ev(11, 500, 600)], label="reader error"),
            QX(qid="q3", question="Old run", evidence=[])]

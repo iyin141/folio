@@ -99,7 +99,8 @@ def test_required_ids_from_eval_cache(tmp_path):
         "article_id": "55", "source": "Gutenberg", "url": "https://aleph.gutenberg.org/5/55/55-h/55-h.htm",
         "questions": [{"question": "q", "question_unique_id": "u", "options": list("abcd"), "gold_label": 1}]}) + "\n")
     assert g.required_ids_from_eval_cache(tmp_path) == [55]
-    f = tmp_path / "ids.txt"; f.write_text("7\n8, 9")
+    f = tmp_path / "ids.txt"
+    f.write_text("7\n8, 9")
     assert g.read_id_file(f) == [7, 8, 9]
 
 

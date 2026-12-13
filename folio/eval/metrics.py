@@ -72,7 +72,8 @@ def _meteor_one(hyp: list[str], ref: list[str]) -> float:
             continue
         prev = align[-1][1] if align and align[-1][0] == i - 1 else None
         j = prev + 1 if prev is not None and prev + 1 in cands else cands[0]
-        used.add(j); align.append((i, j))
+        used.add(j)
+        align.append((i, j))
     m = len(align)
     if m == 0:
         return 0.0

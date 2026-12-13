@@ -1,5 +1,4 @@
 """PgBookRepo and DbRunStore against the migrated schema: SQLite always, Postgres when TEST_DATABASE_URL is set."""
-import pytest
 
 from folio.contracts import Book, Chapter
 from folio.db.session import session_factory
