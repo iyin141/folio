@@ -264,7 +264,7 @@ mark.cited { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 
 /* wireframe alignment: Reader (chapter nav | page | citation context) */
 .reader3 { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) minmax(200px, 260px); }
-.reader3 .text { margin-inline: auto; }
+.reader3 .text { margin-inline: auto; font: 1.1rem/1.85 var(--f-serif); max-width: 68ch; white-space: pre-wrap; overflow-wrap: anywhere; }   /* keep the book's own line and paragraph breaks */
 .reader-nav, .reader-ctx { position: sticky; top: 12px; min-width: 0; }
 .chapter-bar { display: none; }
 .chapter-nav { align-items: center; }

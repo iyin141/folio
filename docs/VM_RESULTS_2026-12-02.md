@@ -72,6 +72,12 @@ Haiku usage: the 5-hour window peaked at 81% (the job stops itself at 90%); the 
 - Galaxy: the subject legend lists several hundred entries.
 - Ask: "Rerank 0 ms" in the trace; routing shows the model-load time on a cold start.
 
+Update 2026-12-13 (branch `folio/vm-deploy-workflow`, not yet deployed): fixed the Reader paragraph breaks, the no-synopsis point at
+F1 0 on the latency chart, the sideways scroll (the interval now sits under the mean), the Galaxy legend (top 12 subjects plus a
+"Show all" button) and the trace times (the server now sends each stage's own time with the routing, retrieval and rerank events).
+Left as they are: the garbled accents (dataset text) and the flat recall curve (runs made with `--no-deep-recall`).
+The runbook gaps below are now folded into `docs/VM_RUNBOOK.md`.
+
 ## Needs you
 
 1. **Going public** (nginx vhost, domain, firewall): not done by design. Say when.

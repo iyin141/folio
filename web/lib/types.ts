@@ -27,9 +27,9 @@ export interface Answer {
   choice: number | null; tokens_in: number; tokens_out: number; cost_usd_equiv: number;
 }
 
-export interface RoutingEvent { event: "routing"; books: BookHit[]; chosen: number[] }
-export interface RetrievalEvent { event: "retrieval"; hits: Hit[] }
-export interface RerankEvent { event: "rerank"; hits: Hit[] }
+export interface RoutingEvent { event: "routing"; books: BookHit[]; chosen: number[]; ms?: number | null }
+export interface RetrievalEvent { event: "retrieval"; hits: Hit[]; ms?: number | null }
+export interface RerankEvent { event: "rerank"; hits: Hit[]; ms?: number | null }
 export interface TokenEvent { event: "token"; text: string }
 export interface CitationsEvent { event: "citations"; answer: Answer; evidence: Evidence[] }
 export interface ErrorEvent { event: "error"; message: string; code: string | null }

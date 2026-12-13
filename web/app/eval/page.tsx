@@ -22,6 +22,11 @@ const fmt = (title: string, c: LbCell | null | undefined) => {
   if (title.startsWith("$")) return `$${c.mean.toFixed(2)}`;
   return c.lo != null ? `${c.mean.toFixed(3)} (${c.lo.toFixed(3)}-${c.hi!.toFixed(3)})` : c.mean.toFixed(3);
 };
+// The interval goes on its own line so the table fits at 1440 px instead of scrolling sideways.
+const cellView = (title: string, c: LbCell | null | undefined) =>
+  c && c.lo != null && !title.includes("latency") && !title.startsWith("$")
+    ? <>{c.mean.toFixed(3)}<span className="lb-ci">{c.lo.toFixed(3)}-{c.hi!.toFixed(3)}</span></>
+    : fmt(title, c);
 const q = (a: number[], p: number) => { const s = [...a].sort((x, y) => x - y); const i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
 const LABELS = ["wrong book", "right book, wrong passage", "reader error"];
 const lowerIsBetter = (c: string) => c.includes("latency") || c.startsWith("$");
@@ -44,7 +49,7 @@ export default function Leaderboard() {
     return [
       h.accessor((r) => rankOf.get(r.method) ?? null, { id: "rank", header: "Rank", cell: (i) => `#${i.getValue()}`, sortUndefined: "last" }),
       h.accessor("method", { header: "Method" }),
-      ...cols.map((c) => h.accessor((r) => r.cells[c]?.mean ?? null, { id: c, header: c, cell: (i) => fmt(c, i.row.original.cells[c]), sortUndefined: "last" })),
+      ...cols.map((c) => h.accessor((r) => r.cells[c]?.mean ?? null, { id: c, header: c, cell: (i) => cellView(c, i.row.original.cells[c]), sortUndefined: "last" })),
     ];
   }, [cols, rankOf]);
   const table = useReactTable({ data: rows, columns, state: { sorting }, sortDescFirst: false, onSortingChange: setSorting, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel() });
@@ -74,7 +79,7 @@ export default function Leaderboard() {
     tooltip: { formatter: (p: { data: [number, number, string] }) => `${p.data[2]}<br/>p50 ${p.data[0].toFixed(0)} ms, F1 ${p.data[1].toFixed(3)}` }, grid: { left: 52, right: 90, top: 16, bottom: 44 },
     xAxis: { type: "value", name: "p50 latency (ms)", nameLocation: "middle", nameGap: 28, scale: true, axisLabel: { color: c.ink2 }, splitLine: { lineStyle: { color: c.grid } } },
     yAxis: { type: "value", name: "NarrativeQA F1", scale: true, axisLabel: { color: c.ink2 }, splitLine: { lineStyle: { color: c.grid } } },
-    series: rows.map((r, i) => { const on = r.method === (hl ?? best?.method); return ({ type: "scatter", symbolSize: on ? 16 : 11, itemStyle: { color: on ? c.accent : c.neutrals[i % c.neutrals.length] },
+    series: rows.filter((r) => r.cells["NarrativeQA F1"] && r.cells["p50 latency (ms)"]).map((r, i) => { const on = r.method === (hl ?? best?.method); return ({ type: "scatter", symbolSize: on ? 16 : 11, itemStyle: { color: on ? c.accent : c.neutrals[i % c.neutrals.length] },
       label: { show: true, formatter: r.method, position: "right", color: on ? c.ink : c.ink2, fontSize: 11 },
       data: [[r.cells["p50 latency (ms)"]?.mean ?? 0, f1(r), r.method]] }); }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

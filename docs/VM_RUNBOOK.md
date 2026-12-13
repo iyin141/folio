@@ -31,7 +31,7 @@ Pass: `git status --short` prints nothing and `ls docker-compose.yml Makefile .e
 cp .env.example .env && chmod 600 .env
 openssl rand -hex 24      # POSTGRES_PASSWORD (url-safe); put the same value inside DATABASE_URL
 openssl rand -hex 32      # LANGFUSE_NEXTAUTH_SECRET, run again for LANGFUSE_SALT
-stat -c %u ~/.claude      # must print 1000 (the container user); CLAUDE_HOST_DIR=/home/ubuntu/.claude
+stat -c %u ~/.claude      # the container user must match: if this prints anything but 1000 (the shared VM prints 1001), set APP_UID to it in .env and rebuild
 ```
 
 Edit `.env`: `POSTGRES_PASSWORD`, `DATABASE_URL`, `LANGFUSE_NEXTAUTH_SECRET`, `LANGFUSE_SALT`, `CLAUDE_HOST_DIR`, ports from step 0,
@@ -115,10 +115,14 @@ wk python -m folio.ingest.gutenberg downloads --n 6000 --out data/downloads.csv
 # 8.3 BM25 files (small, no neural model; the sparse side stays local). Dense vectors come from the embeddings API.
 wk python -m folio.ingest.hf_fetch data/models/fastembed Qdrant/bm25
 # 8.4 measure cost on 20 books first: compare the tokens the provider's usage page shows with section 5 of plan 06
+# (with --eval-cache, --smoke takes every book the evals need, 263 on the VM run, not 20; the VM Firecrawl is broken, so add
+#  -e FIRECRAWL_BASE_URL= to the worker command, or export it, to fetch from the Gutenberg mirror directly)
 make ingest N=0 INGEST_ARGS="--smoke --eval-cache data/eval --root data/ingest --qdrant-url $Q --model-cache data/models/fastembed"
 # 8.5 the corpus: required eval books first, then English top-N by downloads (resumable; 1 request/s to the mirror)
 make ingest N=500 INGEST_ARGS="--eval-cache data/eval --downloads data/downloads.csv --root data/ingest --qdrant-url $Q --model-cache data/models/fastembed"
 ```
+
+Fetch the MiniLM reranker now (`wk python -m folio.retrieval.rerank fetch minilm data/models`, the first line of step 12): `/ask` fails until it is on disk.
 
 Each text is embedded once: ingest stores the vectors in Qdrant, a re-run skips unchanged books (`unchanged`), and query vectors
 are cached in `data/emb_cache`. Every point carries `emb_model`; a collection built with another model or size fails loudly.
@@ -190,7 +194,7 @@ take a comma list or `all`.
 make eval METHOD=all DATASET=all BUDGET=all EVAL_ARGS="--reader --reader-name claude --dry-run"
 # 13.1 retrieval only, full sets, cheap rows first
 make eval METHOD=bm25,dense,hybrid DATASET=all BUDGET=all
-# 13.2 rerank rows cost ~3 s/query: sample them (hours otherwise)
+# 13.2 rerank rows cost ~3 s/query on a PC and 7 to 12 s/query on the VM: sample them, plan about 1 hour per 200 questions, or add --no-deep-recall
 make eval METHOD=hybrid-rerank,two-stage,two-stage-dos,raptor,oracle-book DATASET=all BUDGET=all EVAL_ARGS="--limit 1000"
 # 13.3 reader runs (the leaderboard merges them with the retrieval-only runs above, so order does not matter): 8 methods x 2 datasets x 200 questions
 make eval METHOD=all DATASET=all BUDGET=4k EVAL_ARGS="--reader --reader-name claude --limit 200"
@@ -225,7 +229,7 @@ dc down                   # keeps volumes; add -v only to wipe data (qdrant, pos
 
 Never run `dc down -v` on a VM where `pg_backups` has the only copy you need: it lives in a named volume of the same project.
 
-## 8. Deploying from GitHub Actions
+## 15. Deploying from GitHub Actions
 
 `.github/workflows/deploy-to-vm.yaml` redeploys Folio when the `folio/release` branch is pushed, or by hand from the Actions tab. Pushing any other branch never deploys.
 

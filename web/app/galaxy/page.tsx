@@ -14,6 +14,8 @@ import { useTheme } from "@/lib/theme";
 import type { Galaxy, GalaxyPoint } from "@/lib/types";
 import "./galaxy.css";
 
+const LEGEND_TOP = 12;
+
 const GalaxyView = dynamic(() => import("@/components/GalaxyView"), { ssr: false, loading: () => <div className="gx-canvas"><Skeleton h={560} /></div> });
 const BENCH_NAME = ["", "NarrativeQA", "QuALITY"];
 
@@ -97,6 +99,10 @@ export default function GalaxyPage() {
   const empty = gx.isSuccess && points.length === 0;
   const subjects = useMemo(() => gx.data?.subjects ?? [], [gx.data]);
   const perSubject = useMemo(() => subjects.map((_, i) => points.filter((p) => p.s === i).length), [subjects, points]);
+  // The library has several hundred subjects; the legend lists the biggest ones first and keeps the rest behind a button.
+  const [allSubjects, setAllSubjects] = useState(false);
+  const legend = useMemo(() => subjects.map((_, i) => i).filter((i) => perSubject[i] > 0).sort((x, y) => perSubject[y] - perSubject[x]), [subjects, perSubject]);
+  const shown = allSubjects ? legend : legend.slice(0, LEGEND_TOP).concat(subject !== null && legend.indexOf(subject) >= LEGEND_TOP ? [subject] : []);
   const cap = live ? 6 : 20;
   const zoom = (op: "in" | "out" | "reset") => setCam((c) => ({ n: (c?.n ?? 0) + 1, op }));
 
@@ -169,11 +175,16 @@ export default function GalaxyPage() {
                   </div>
                 )}
                 <div className="gx-legend" role="group" aria-label="Subject clusters: choose one to isolate it">
-                  {subjects.map((s, i) => (
-                    <button key={s} type="button" aria-pressed={subject === i} onClick={() => setSubject(subject === i ? null : i)} disabled={!live}>
-                      <i style={{ background: COLORS[i % COLORS.length] }} />{s} ({perSubject[i]})
+                  {shown.map((i) => (
+                    <button key={subjects[i]} type="button" aria-pressed={subject === i} onClick={() => setSubject(subject === i ? null : i)} disabled={!live}>
+                      <i style={{ background: COLORS[i % COLORS.length] }} />{subjects[i]} ({perSubject[i]})
                     </button>
                   ))}
+                  {legend.length > LEGEND_TOP && (
+                    <button type="button" className="gx-legend-more" aria-expanded={allSubjects} onClick={() => setAllSubjects(!allSubjects)} data-testid="galaxy-legend-more">
+                      {allSubjects ? "Show fewer subjects" : `Show all ${legend.length} subjects`}
+                    </button>
+                  )}
                 </div>
               </section>
               {live && (

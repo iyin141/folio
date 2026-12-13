@@ -115,16 +115,19 @@ class RoutingEvent(BaseModel):
     event: Literal["routing"] = "routing"
     books: list[BookHit]
     chosen: list[int]
+    ms: float | None = None        # server-side stage time; the browser cannot measure it (all three events arrive together)
 
 
 class RetrievalEvent(BaseModel):
     event: Literal["retrieval"] = "retrieval"
     hits: list[Hit]
+    ms: float | None = None
 
 
 class RerankEvent(BaseModel):
     event: Literal["rerank"] = "rerank"
     hits: list[Hit]
+    ms: float | None = None
 
 
 class TokenEvent(BaseModel):

@@ -20,8 +20,9 @@ interface Trace {
   phase: Phase; books: BookHit[]; chosen: number[]; hits: Hit[]; reranked: Hit[]; text: string;
   answer: Answer | null; evidence: Evidence[]; error: string | null; limited: boolean;
   ms: Partial<Record<"routing" | "retrieval" | "rerank" | "total", number>>;   // elapsed since the request, measured in the browser
+  stage: Partial<Record<"routing" | "retrieval" | "rerank", number>>;          // server-side stage times, when the API sends them
 }
-const INIT: Trace = { phase: "routing", books: [], chosen: [], hits: [], reranked: [], text: "", answer: null, evidence: [], error: null, limited: false, ms: {} };
+const INIT: Trace = { phase: "routing", books: [], chosen: [], hits: [], reranked: [], text: "", answer: null, evidence: [], error: null, limited: false, ms: {}, stage: {} };
 
 // orb states: searching = routing, connecting = retrieving, solving = reranking, composing = answer
 const ORB: Record<Phase, OrbState> = { routing: "searching", retrieval: "connecting", rerank: "solving", composing: "composing", done: "breathing", error: "breathing" };
@@ -53,9 +54,9 @@ export default function AskRun({ req, label }: { req: AskRequest; label?: string
         for await (const ev of askStream(req, ac.signal)) {
           setT((p) => {
             switch (ev.event) {
-              case "routing": return { ...p, books: ev.books, chosen: ev.chosen, phase: "retrieval", ms: { ...p.ms, routing: at() } };
-              case "retrieval": return { ...p, hits: ev.hits, phase: "rerank", ms: { ...p.ms, retrieval: at() } };
-              case "rerank": return { ...p, reranked: ev.hits, phase: "composing", ms: { ...p.ms, rerank: at() } };
+              case "routing": return { ...p, books: ev.books, chosen: ev.chosen, phase: "retrieval", ms: { ...p.ms, routing: at() }, stage: { ...p.stage, routing: ev.ms ?? undefined } };
+              case "retrieval": return { ...p, hits: ev.hits, phase: "rerank", ms: { ...p.ms, retrieval: at() }, stage: { ...p.stage, retrieval: ev.ms ?? undefined } };
+              case "rerank": return { ...p, reranked: ev.hits, phase: "composing", ms: { ...p.ms, rerank: at() }, stage: { ...p.stage, rerank: ev.ms ?? undefined } };
               case "token": return { ...p, text: p.text + ev.text, phase: "composing" };
               case "citations": return { ...p, answer: ev.answer, evidence: ev.evidence, phase: "done", ms: { ...p.ms, total: at() } };
               case "error": return ev.code === "rate_limited" ? { ...p, limited: true, phase: "error" } : { ...p, error: ev.message, phase: "error" };
@@ -121,7 +122,7 @@ export default function AskRun({ req, label }: { req: AskRequest; label?: string
     );
   });
 
-  const step = (n: number, text: string, ms?: number) => <li key={n}><span>{n}. {text}</span>{ms !== undefined && <span className="label-mono">{Math.max(0, ms)} ms</span>}</li>;
+  const step = (n: number, text: string, ms?: number) => <li key={n}><span>{n}. {text}</span>{ms !== undefined && <span className="label-mono">{Math.round(Math.max(0, ms))} ms</span>}</li>;
 
   return (
     <section aria-label={label ?? "Answer trace"} data-phase={t.phase} className="stack">
@@ -143,9 +144,9 @@ export default function AskRun({ req, label }: { req: AskRequest; label?: string
               <div className="stack">
                 {t.books.length > 0 && (
                   <ol className="steps" aria-label="Trace steps">
-                    {step(1, `Book router: ${t.chosen.length} ${t.chosen.length === 1 ? "book" : "books"} selected`, t.ms.routing)}
-                    {t.ms.retrieval !== undefined && step(2, `Retrieve: ${t.hits.length} passages`, t.ms.retrieval - (t.ms.routing ?? 0))}
-                    {t.ms.rerank !== undefined && step(3, "Rerank: passages reordered", t.ms.rerank - (t.ms.retrieval ?? 0))}
+                    {step(1, `Book router: ${t.chosen.length} ${t.chosen.length === 1 ? "book" : "books"} selected`, t.stage.routing ?? t.ms.routing)}
+                    {t.ms.retrieval !== undefined && step(2, `Retrieve: ${t.hits.length} passages`, t.stage.retrieval ?? t.ms.retrieval - (t.ms.routing ?? 0))}
+                    {t.ms.rerank !== undefined && step(3, "Rerank: passages reordered", t.stage.rerank ?? t.ms.rerank - (t.ms.retrieval ?? 0))}
                   </ol>
                 )}
                 {t.books.length === 0 && finished && !t.error ? (

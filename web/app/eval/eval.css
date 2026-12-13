@@ -31,3 +31,6 @@
   .cards-m td.rk { display: none; }
   .cards-m td:nth-child(2) { position: static; box-shadow: none; }
 }
+
+/* the 95% interval under the mean, smaller, so the leaderboard fits at 1440 px */
+[data-testid="lb-table"] .lb-ci { display: block; font-size: 0.78em; opacity: 0.7; white-space: nowrap; }

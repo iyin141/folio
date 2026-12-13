@@ -1,6 +1,6 @@
 # Folio
 
-Folio answers questions over a library of about 5,000 Project Gutenberg books and measures how well each retrieval method finds the
+Folio answers questions over a library of Project Gutenberg books (762 on the VM today, 5,000 planned) and measures how well each retrieval method finds the
 right book, the right passage and the right answer. The code is a FastAPI backend, a Qdrant index, a Next.js UI and an eval harness that
 produces the leaderboard below with one command.
 
@@ -11,29 +11,39 @@ retrieve inside it. A real library does not work that way: you have to find the 
 measures retrieval across a whole library. Folio mixes every Gutenberg book that NarrativeQA and QuALITY reference into about 5,000
 other books, so each question has thousands of distractor books, and compares retrieval methods at equal token budgets.
 
-Headline numbers (filled in after the VM run; the table below is generated, not typed):
+Headline numbers (VM run, 762 books, 4k budget):
 
-- Book routing@5 at the 4k budget: **TBD (VM run)**
-- Answer F1 (NarrativeQA) at the 4k budget, two-stage vs the oracle-book upper bound: **TBD (VM run)** vs **TBD (VM run)**
+- Book routing@5: **0.742** (hybrid), **0.663** (two-stage)
+- Answer F1 (NarrativeQA), two-stage + DOS vs the oracle-book upper bound: **0.060** vs **0.074**
 
 ## Leaderboard
 
-4k token budget. Cells are mean with a 95% bootstrap CI. Passage recall is a proxy: a reference answer appears in the retrieved text after
+4k token budget. Cells are means; the `/eval` page and `data/leaderboard.md` add 95% bootstrap CIs. Passage recall is a proxy: a reference answer appears in the retrieved text after
 normalisation. NarrativeQA has no gold passages. METEOR is exact-match only (no stems or synonyms), so it reads slightly below the
 official script. Cost is the Claude CLI's `total_cost_usd`, an equivalent cost; the subscription is not billed per call. Retrieval columns
 come from full-set runs with no LLM; answer columns from a 200-question sample per dataset per method (the reader cost cap).
 
-| Method | Book routing @1 | Book routing @5 | Recall proxy @10 | NarrativeQA F1 | NarrativeQA ROUGE-L | METEOR (exact) | QuALITY acc. | p50 latency | $ per 1k questions |
-|---|---|---|---|---|---|---|---|---|---|
-| BM25 (passages only) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
-| Dense (bge-small) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
-| Hybrid (BM25 + dense, RRF) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
-| Hybrid + cross-encoder rerank | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
-| Two-stage: book routing, then hybrid + rerank | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
-| Two-stage + DOS ordering | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
-| RAPTOR (collapsed tree) on routed books | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
-| Oracle book (upper bound) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
-| Ablation: two-stage, routing on no-LLM synopses (`two-stage-nollm`) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) | TBD (VM run) |
+| Method | Book routing @1 | Book routing @5 | Recall proxy @10 | NarrativeQA F1 | QuALITY acc. |
+|---|---|---|---|---|---|
+| BM25 (passages only) | 0.522 | 0.692 | 0.123 | 0.055 | 0.385 |
+| Dense | 0.436 | 0.656 | 0.124 | 0.051 | 0.240 |
+| Hybrid (BM25 + dense, RRF) | 0.552 | 0.742 | 0.137 | 0.052 | 0.390 |
+| Hybrid + cross-encoder rerank | 0.495 | 0.713 | 0.115 | 0.052 | 0.420 |
+| Two-stage: book routing, then hybrid + rerank | 0.505 | 0.663 | 0.100 | 0.056 | 0.420 |
+| Two-stage + DOS ordering | 0.505 | 0.663 | 0.100 | 0.060 | 0.400 |
+| RAPTOR (collapsed tree) on routed books | not run | not run | not run | not run | not run |
+| Oracle book (upper bound) | 1.000 | 1.000 | 0.185 | 0.074 | 0.545 |
+| Ablation: two-stage, routing on no-LLM synopses (`two-stage-nollm`) | 0.416 | 0.604 | 0.100 | n/a | n/a |
+
+These are the VM run of 2026-12-02 to 12-06 over 762 books (the 263 books the evals reference plus 499 others), not the planned 5,000;
+the full corpus needs a GPU notebook and was left out by decision. Retrieval columns for BM25, dense and hybrid use the full question
+sets; every other row and all reader columns use 200 questions per set, so their intervals are wide. The full table with confidence
+intervals, ROUGE-L, METEOR, p50 latency and cost is `data/leaderboard.md` on the VM and the `/eval` page. Median latency under load was
+4 to 5 s for the first-stage methods and 15 to 20 s with re-ranking and the reader; the equivalent cost was about $1.7 per 1,000 questions.
+Details: [docs/VM_RESULTS_2026-12-02.md](docs/VM_RESULTS_2026-12-02.md).
+
+What it says: hybrid search beats either half alone; book summaries help routing (0.505 against 0.416 without them on NarrativeQA);
+routing is not the main loss, because even the right book gives only 0.074 F1, and most failures are "right book, wrong passage".
 
 Regenerate: `make leaderboard LB_ARGS="--budget 4k --md data/leaderboard.md --json data/leaderboard.json"`. The `/eval` page of the UI
 shows the same data plus per-stage latency, the recall curve (@1 to @50) and a failure gallery (wrong book, right book wrong passage,

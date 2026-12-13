@@ -49,10 +49,15 @@ def build_graph(retriever: Retriever, reader: Reader,
         owner = state.get("owner")        # only passed when set, so a retriever without uploads keeps working
         result = (retriever.retrieve(req.question, method, req.book_id, owner=owner) if owner is not None
                   else retriever.retrieve(req.question, method, req.book_id))
-        emit(RoutingEvent(books=result.routed_books, chosen=[b.book.id for b in result.routed_books]))
-        emit(RetrievalEvent(hits=result.hits))
+        T = result.timings_ms or {}
+
+        def stage(*keys: str) -> float | None:
+            return round(sum(T.get(k, 0.0) for k in keys), 1) if any(k in T for k in keys) else None
+
+        emit(RoutingEvent(books=result.routed_books, chosen=[b.book.id for b in result.routed_books], ms=stage("route")))
+        emit(RetrievalEvent(hits=result.hits, ms=stage("embed_query", "passages", "raptor")))
         if any(h.rerank is not None for h in result.hits):
-            emit(RerankEvent(hits=result.hits))
+            emit(RerankEvent(hits=result.hits, ms=stage("rerank")))
         return {"method": method, "result": result}
 
     def evidence(state: AskState) -> AskState:
