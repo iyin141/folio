@@ -38,7 +38,8 @@ def _registry_restored():
 def test_library_to_eval_api(db_url):
     client, emb, repo = QdrantClient(":memory:"), FakeEmbedder(), PgBookRepo(session_factory())
     for gid, name in ((11, "modern"), (12, "parts")):                 # Book.id = Gutenberg id
-        raw = (FIX / f"{name}.txt").read_text(encoding="utf-8", newline="")
+        with open(FIX / f"{name}.txt", encoding="utf-8", newline="") as f:   # Path.read_text(newline=) is 3.13+
+            raw = f.read()
         raw = raw.replace("whales", "whales" if gid == 11 else "dragons")
         assert ingest_book(CatalogEntry(id=gid, title=f"Book {gid}", author="X"), raw, f"sha{gid}", repo, client, emb) == "indexed"
     assert build_books_index(repo, client, emb) == 2
